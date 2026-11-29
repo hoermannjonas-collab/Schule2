@@ -25,6 +25,10 @@ SEITEN = [
     'hofa-markt-simulator-offline.html',
     'index.html',
     'sortimentspyramide_random.html',
+    # Rezeptkartei (privat, kein Unterrichtsmaterial)
+    'rezeptkartei/index.html',
+    'rezeptkartei/rezepte.js',
+    'rezeptkartei/qrcode.js',
 ]
 
 

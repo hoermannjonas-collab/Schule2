@@ -1,0 +1,18 @@
+# Rezeptkartei · Server
+# Bereitstellung über GitHub Actions (.github/workflows/rezeptkartei-server.yml)
+name = "rezeptkartei"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# Claude-Modell. Günstiger, für einfache Rezepte meist ausreichend: "claude-haiku-5-5"
+MODELL = "claude-opus-5-5"
+# Nur diese Seite darf den Server aufrufen (mehrere mit Komma trennen)
+ERLAUBTE_HERKUNFT = "https://hoermannjonas-collab.github.io"
+
+# Speicher für die Kartei. Die ID wird beim Bereitstellen aus dem
+# GitHub-Secret CLOUDFLARE_KV_ID eingesetzt.
+[[kv_namespaces]]
+binding = "KARTEI"
+id = "KV_ID_PLATZHALTER"
