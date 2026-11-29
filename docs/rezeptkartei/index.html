@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rezeptkartei</title>
+<script src="qrcode.js"></script>
+<script src="rezepte.js"></script>
+<style>
+:root{
+  --papier:#fbf8f2; --tinte:#2b2620; --grau:#7a7268; --linie:#e4ddd0;
+  --akzent:#b5562f; --akzent2:#f3e2d6;
+  font-family: Arial, Helvetica, sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#efe9df;color:var(--tinte);font-family:Arial,Helvetica,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--akzent)}
+
+/* ---------- Kopf ---------- */
+header{position:sticky;top:0;z-index:20;background:var(--tinte);color:#fff;
+  display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:10px 14px}
+header h1{font-size:19px;margin:0 8px 0 0;letter-spacing:.3px}
+header nav{display:flex;flex-wrap:wrap;gap:4px}
+header nav button{background:transparent;border:1px solid #ffffff40;color:#fff;border-radius:18px;
+  padding:6px 12px;cursor:pointer;font-size:14px}
+header nav button.aktiv{background:#fff;color:var(--tinte)}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.ansicht{display:none}.ansicht.aktiv{display:block}
+h2{font-size:20px;margin:6px 0 12px}
+h3{font-size:16px;margin:18px 0 8px}
+.knopf{background:var(--akzent);color:#fff;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;font-size:15px}
+.knopf.hell{background:#fff;color:var(--tinte);border:1px solid var(--linie)}
+.knopf.klein{padding:5px 10px;font-size:13px}
+.knopf:disabled{opacity:.45;cursor:default}
+.zeile{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.box{background:#fff;border:1px solid var(--linie);border-radius:12px;padding:14px;margin-bottom:14px}
+.hinweis{background:#fff8e6;border:1px solid #f0d99a;border-radius:10px;padding:10px 12px;font-size:14px;margin:10px 0}
+.leise{color:var(--grau);font-size:13px}
+
+/* ---------- Kartei ---------- */
+.register{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}
+.reiter{border:0;border-radius:10px 10px 3px 3px;padding:7px 12px 6px;cursor:pointer;font-size:14px;
+  background:var(--f);color:#fff;opacity:.55;border-bottom:3px solid transparent}
+.reiter.aktiv{opacity:1;border-bottom-color:var(--tinte)}
+.reiter .anz{font-size:11px;background:#ffffff40;border-radius:8px;padding:1px 6px;margin-left:4px}
+#suche{flex:1;min-width:200px;padding:10px 12px;border:1px solid var(--linie);border-radius:10px;background:#fff}
+.kacheln{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.kachel{background:var(--papier);border-radius:6px;box-shadow:0 1px 3px #0002;cursor:pointer;
+  border-top:9px solid var(--f);padding:10px 12px;min-height:118px;position:relative;transition:transform .12s}
+.kachel:hover{transform:translateY(-2px)}
+.kachel .kat{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--grau)}
+.kachel .tit{font-weight:bold;font-size:16px;margin:3px 0 6px}
+.kachel .meta{font-size:12px;color:var(--grau)}
+.kachel .marken{position:absolute;right:8px;bottom:8px;display:flex;gap:4px}
+.marke{font-size:10px;border-radius:6px;padding:2px 6px;background:var(--akzent2);color:var(--akzent)}
+.leer{padding:30px;text-align:center;color:var(--grau)}
+
+/* ---------- Rezeptansicht ---------- */
+.rezeptkopf{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}
+.kartenpaar{display:flex;flex-wrap:wrap;gap:16px;margin:14px 0}
+.kartenpaar figure{margin:0}
+.kartenpaar figcaption{font-size:12px;color:var(--grau);margin-bottom:4px}
+.vorschau{position:relative;overflow:hidden;box-shadow:0 2px 6px #0003;border-radius:3px}
+.vorschau > .karte{position:absolute;left:0;top:0;transform-origin:0 0}
+.kueche{font-size:19px;line-height:1.5}
+.kueche .portionen{display:flex;align-items:center;gap:10px;margin:8px 0}
+.kueche .portionen button{width:38px;height:38px;border-radius:50%;border:1px solid var(--linie);background:#fff;font-size:20px;cursor:pointer}
+.kueche ul{padding-left:22px}
+.kueche li.erledigt{opacity:.35;text-decoration:line-through}
+.kueche ol li{margin-bottom:10px;cursor:pointer;padding:4px 6px;border-radius:6px}
+.kueche ol li.erledigt{opacity:.35}
+.kueche ol li.jetzt{background:var(--akzent2)}
+.zwischen{list-style:none;margin-left:-22px;font-weight:bold;margin-top:8px}
+
+/* ---------- Formular ---------- */
+.feld{display:flex;flex-direction:column;gap:4px;margin-bottom:10px;flex:1;min-width:160px}
+.feld label{font-size:13px;color:var(--grau)}
+.feld input,.feld select,.feld textarea{padding:8px 10px;border:1px solid var(--linie);border-radius:8px;background:#fff}
+.feld textarea{min-height:120px;line-height:1.4}
+.zweispaltig{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:820px){.zweispaltig{grid-template-columns:1fr}}
+.warnung{color:#b02a1e;font-size:13px;font-weight:bold}
+pre.prompt{white-space:pre-wrap;background:#f6f3ee;border:1px solid var(--linie);border-radius:8px;padding:10px;font-size:13px}
+
+/* ---------- Druckauswahl ---------- */
+.auswahl{columns:2 260px;font-size:14px}
+.auswahl label{display:block;break-inside:avoid;padding:2px 0}
+.auswahl .gruppe{font-weight:bold;margin-top:8px}
+
+/* =========================================================
+   KARTE  (DIN A6 quer, 148 × 105 mm)
+   ========================================================= */
+.karte{width:148mm;height:105mm;background:#fff;position:relative;overflow:hidden;
+  font-family:Arial,Helvetica,sans-serif;color:#222;--fs:9pt;font-size:var(--fs);line-height:1.28}
+.karte .reiterband{position:absolute;left:0;right:0;top:0;height:7mm;background:var(--f);color:#fff;
+  font-size:7.5pt;font-weight:bold;letter-spacing:.6pt;text-transform:uppercase;
+  display:flex;align-items:center;justify-content:space-between;padding:0 7mm}
+.karte .innen{position:absolute;left:7mm;right:7mm;top:10mm;bottom:6mm;display:flex;flex-direction:column}
+.karte .titel{font-size:14pt;font-weight:bold;line-height:1.1;margin:0 0 1.2mm}
+.karte .info{font-size:7.5pt;color:#555;margin-bottom:2.2mm;display:flex;gap:4mm;flex-wrap:wrap}
+.karte .rumpf{flex:1;min-height:0;display:flex;gap:5mm}
+.karte .spalteL{flex:1;min-width:0;overflow:hidden}
+.karte .spalteR{width:33mm;display:flex;flex-direction:column;justify-content:space-between;
+  border-left:0.3mm solid #e2e2e2;padding-left:4mm}
+.karte .ueber{font-size:7pt;font-weight:bold;text-transform:uppercase;letter-spacing:.5pt;color:var(--f);
+  margin:0 0 1mm;filter:brightness(.8)}
+.karte ul{margin:0;padding:0;list-style:none}
+.karte ul.zut{column-gap:5mm}
+.karte ul.zut.zwei{columns:2}
+.karte ul li{padding:.35mm 0;break-inside:avoid;border-bottom:0.2mm dotted #d8d8d8}
+.karte ul li .m{font-weight:bold;display:inline-block;min-width:14mm;padding-right:1.5mm}
+.karte ul li.zw{border:0;font-weight:bold;padding-top:1.2mm;color:#444}
+.karte ul.ger li{font-size:.92em}
+.karte .qr{text-align:center}
+.karte .qr svg{width:23mm;height:23mm;display:block;margin:0 auto}
+.karte .qr .qrtext{font-size:6pt;color:#666;margin-top:.8mm}
+/* Rückseite */
+.karte.hinten .innen{top:9mm}
+.karte .kopfHinten{display:flex;justify-content:space-between;align-items:baseline;border-bottom:0.4mm solid var(--f);
+  padding-bottom:1mm;margin-bottom:2mm}
+.karte .kopfHinten b{font-size:10.5pt}
+.karte .kopfHinten span{font-size:7pt;color:#666;text-transform:uppercase;letter-spacing:.5pt}
+.karte .schritte{flex:1;min-height:0;columns:2;column-gap:6mm;column-fill:auto;overflow:hidden}
+.karte ol{margin:0;padding:0;list-style:none;counter-reset:s}
+.karte ol li{counter-increment:s;position:relative;padding-left:5.2mm;margin-bottom:1.4mm;break-inside:avoid}
+.karte ol li::before{content:counter(s);position:absolute;left:0;top:.1mm;width:3.8mm;height:3.8mm;border-radius:50%;
+  background:var(--f);color:#fff;font-size:6.5pt;font-weight:bold;text-align:center;line-height:3.8mm}
+.karte ol li.zw{padding-left:0;font-weight:bold;counter-increment:none}
+.karte ol li.zw::before{display:none}
+.karte .tipp{margin-top:1.5mm;break-inside:avoid;background:#f5f2ec;border-radius:1.5mm;padding:1.4mm 2mm;font-size:.92em}
+.karte .fuss{position:absolute;left:7mm;right:7mm;bottom:2.3mm;font-size:5.8pt;color:#999;display:flex;justify-content:space-between}
+.karte.leerkarte .linien{flex:1;background:repeating-linear-gradient(#fff 0 6.4mm,#cfcfcf 6.4mm 6.6mm)}
+.karte.test{display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:16pt}
+.karte.test b{font-size:46pt;color:var(--f)}
+
+/* =========================================================
+   DRUCK  (A4 quer, 4 Karten je Blatt)
+   ========================================================= */
+#druckbereich{position:absolute;left:-10000px;top:0}
+.blatt{width:297mm;height:210mm;position:relative;background:#fff;display:grid;
+  grid-template-columns:148.5mm 148.5mm;grid-template-rows:105mm 105mm;overflow:hidden}
+.blatt .platz{width:148.5mm;height:105mm;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.blatt .platz .karte{width:148.5mm}
+.blatt.schnitt::before,.blatt.schnitt::after{content:"";position:absolute;background:transparent;z-index:2}
+.blatt.schnitt::before{left:148.5mm;top:0;bottom:0;border-left:0.2mm dashed #bbb}
+.blatt.schnitt::after{top:105mm;left:0;right:0;border-top:0.2mm dashed #bbb}
+.gedreht{transform:rotate(180deg)}
+
+@page{size:A4 landscape;margin:0}
+@media print{
+  body{background:#fff}
+  header,main{display:none !important}
+  #druckbereich{position:static}
+  .blatt{page-break-after:always;break-after:page}
+  .blatt:last-child{page-break-after:auto;break-after:auto}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🗂️ Rezeptkartei</h1>
+  <nav id="nav">
+    <button data-v="kartei" class="aktiv">Kartei</button>
+    <button data-v="bearbeiten">+ Neues Rezept</button>
+    <button data-v="import">Importieren</button>
+    <button data-v="druck">Drucken</button>
+    <button data-v="sichern">Sichern</button>
+    <button data-v="anleitung">Anleitung</button>
+  </nav>
+</header>
+
+<main>
+<!-- ================= KARTEI ================= -->
+<section id="v-kartei" class="ansicht aktiv">
+  <div class="zeile"><input id="suche" type="search" placeholder="Suchen: Titel, Zutat, Schlagwort …"></div>
+  <div class="register" id="register"></div>
+  <div class="kacheln" id="kacheln"></div>
+</section>
+
+<!-- ================= REZEPT ================= -->
+<section id="v-rezept" class="ansicht">
+  <div class="rezeptkopf">
+    <button class="knopf hell klein" onclick="zeige('kartei')">← zur Kartei</button>
+    <div class="zeile">
+      <button class="knopf hell klein" id="r-wach">Bildschirm wach halten</button>
+      <button class="knopf hell klein" id="r-bearb">Bearbeiten</button>
+      <button class="knopf hell klein" id="r-druck">Nur diese Karte drucken</button>
+      <button class="knopf hell klein" id="r-loesch">Löschen</button>
+    </div>
+  </div>
+  <div class="kartenpaar" id="r-karten"></div>
+  <div class="box kueche" id="r-kueche"></div>
+</section>
+
+<!-- ================= BEARBEITEN ================= -->
+<section id="v-bearbeiten" class="ansicht">
+  <h2 id="b-ueber">Neues Rezept</h2>
+  <div class="zweispaltig">
+    <div>
+      <div class="feld"><label>Titel</label><input id="f-titel" maxlength="60"></div>
+      <div class="zeile">
+        <div class="feld"><label>Kategorie (Register)</label><select id="f-kategorie"></select></div>
+        <div class="feld"><label>Schwierigkeit</label>
+          <select id="f-schwierigkeit"><option>leicht</option><option>mittel</option><option>anspruchsvoll</option></select></div>
+      </div>
+      <div class="zeile">
+        <div class="feld" style="max-width:110px"><label>Menge</label><input id="f-portionen" type="number" min="1" value="4"></div>
+        <div class="feld" style="max-width:150px"><label>Einheit</label><input id="f-pEinheit" value="Portionen" list="pe"></div>
+        <datalist id="pe"><option>Portionen</option><option>Stück</option><option>Gläser</option><option>Bleche</option><option>Personen</option></datalist>
+        <div class="feld"><label>Zeit</label><input id="f-zeit" placeholder="z. B. 20 Min. + 1 Std. Kühlzeit"></div>
+      </div>
+      <div class="feld"><label>Zutaten · eine je Zeile, Menge vorne (200 g Mehl). Zwischenüberschrift mit Doppelpunkt: „Für den Teig:“</label>
+        <textarea id="f-zutaten" rows="9"></textarea></div>
+      <div class="feld"><label>Geräte und Zubehör · eine je Zeile</label><textarea id="f-geraete" rows="4" style="min-height:80px"></textarea></div>
+      <div class="feld"><label>Zubereitung · ein Schritt je Zeile</label><textarea id="f-schritte" rows="9"></textarea></div>
+      <div class="feld"><label>Tipp / Varianten</label><textarea id="f-tipp" rows="2" style="min-height:56px"></textarea></div>
+      <div class="feld"><label>Quelle (Link zu Instagram, Cookidoo, Webseite …) · wird zum QR-Code</label><input id="f-quelle" type="url" placeholder="https://"></div>
+      <div class="feld"><label>Schlagwörter · mit Komma getrennt</label><input id="f-tags" placeholder="vegetarisch, schnell, Thermomix"></div>
+      <div class="zeile">
+        <button class="knopf" id="b-speichern">Speichern</button>
+        <button class="knopf hell" id="b-abbruch">Abbrechen</button>
+        <span id="b-meldung" class="warnung"></span>
+      </div>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Vorschau der Karte</h3>
+      <div id="b-vorschau" class="kartenpaar" style="flex-direction:column"></div>
+      <p class="leise">Die Schrift wird automatisch verkleinert, wenn der Text nicht passt. Erscheint eine rote Warnung, ist die Karte zu voll: Schritte kürzen oder zusammenfassen.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= IMPORT ================= -->
+<section id="v-import" class="ansicht">
+  <h2>Rezepte importieren</h2>
+  <div class="box">
+    <h3 style="margin-top:0">1 · Text einfügen (Instagram, Cookidoo, WhatsApp, Webseite)</h3>
+    <p class="leise">Beschreibungstext eines Posts oder kopierte Zutaten und Schritte hier einfügen. Die Kartei erkennt Überschriften wie „Zutaten“ und „Zubereitung“, entfernt Emojis und Hashtags und rechnet amerikanische Einheiten (cups, tbsp, oz, °F) in g, ml, EL, TL und °C um. Danach prüfen Sie alles im Formular.</p>
+    <div class="feld"><label>Link zum Original (wird zum QR-Code)</label><input id="i-link" type="url" placeholder="https://www.instagram.com/reel/… oder https://cookidoo.de/recipes/recipe/de-DE/r…"></div>
+    <div class="feld"><label>Rezepttext</label><textarea id="i-text" rows="10" placeholder="Beschreibung hier einfügen …"></textarea></div>
+    <button class="knopf" id="i-text-los">Erkennen und im Formular öffnen</button>
+  </div>
+  <div class="box">
+    <h3 style="margin-top:0">2 · Mit KI umwandeln (für Screenshots, Videos und unordentliche Texte)</h3>
+    <p class="leise">Bei Reels steht das Rezept oft nur im Video oder in einem Screenshot. Dann diesen Auftrag kopieren, zusammen mit dem Screenshot oder Text an Claude (oder eine andere KI) schicken und die Antwort unten bei 3 einfügen.</p>
+    <pre class="prompt" id="i-prompt"></pre>
+    <button class="knopf hell" id="i-prompt-kopieren">Auftrag kopieren</button>
+  </div>
+  <div class="box">
+    <h3 style="margin-top:0">3 · JSON, Rezeptdaten oder Seitenquelltext einfügen</h3>
+    <p class="leise">Nimmt die Antwort der KI, eine Sicherungsdatei dieser Kartei oder den Quelltext einer Rezeptseite. Viele Rezeptseiten enthalten maschinenlesbare Rezeptdaten (schema.org „Recipe“), die hier automatisch gefunden werden.</p>
+    <div class="feld"><textarea id="i-json" rows="7" placeholder='{"titel": "…", "zutaten": ["…"], "schritte": ["…"]}'></textarea></div>
+    <div class="zeile">
+      <button class="knopf" id="i-json-los">Übernehmen</button>
+      <label class="knopf hell">Datei wählen …<input type="file" id="i-datei" accept=".json,.js,.txt,.html" hidden></label>
+      <span id="i-meldung" class="leise"></span>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DRUCK ================= -->
+<section id="v-druck" class="ansicht">
+  <h2>Karten drucken</h2>
+  <div class="zweispaltig">
+    <div class="box">
+      <h3 style="margin-top:0">Auswahl</h3>
+      <div class="zeile" style="margin-bottom:8px">
+        <button class="knopf hell klein" id="d-alle">alle</button>
+        <button class="knopf hell klein" id="d-keine">keine</button>
+        <button class="knopf hell klein" id="d-neu">nur noch nicht gedruckte</button>
+      </div>
+      <div class="auswahl" id="d-liste"></div>
+    </div>
+    <div class="box">
+      <h3 style="margin-top:0">Einstellungen</h3>
+      <div class="feld"><label>Was soll der QR-Code öffnen?</label>
+        <select id="d-qr">
+          <option value="quelle">Original (Instagram, Cookidoo …), sonst diese Kartei</option>
+          <option value="kartei">immer die Karte in dieser Kartei (Küchenansicht)</option>
+          <option value="aus">kein QR-Code</option>
+        </select></div>
+      <div class="feld"><label>Beidseitiger Druck</label>
+        <select id="d-duplex">
+          <option value="spalten">Duplex, Wenden an der kurzen Kante (Standard für Querformat)</option>
+          <option value="zeilen">Duplex, Wenden an der langen Kante</option>
+          <option value="vorne">nur Vorderseiten (für manuellen Duplex)</option>
+          <option value="hinten">nur Rückseiten (für manuellen Duplex)</option>
+        </select></div>
+      <label class="zeile"><input type="checkbox" id="d-dreh"> Rückseiten um 180° drehen (falls sie nach dem Probedruck auf dem Kopf stehen)</label>
+      <label class="zeile"><input type="checkbox" id="d-schnitt" checked> Schnittlinien drucken</label>
+      <label class="zeile"><input type="checkbox" id="d-leer"> freie Plätze mit leeren Karten für handschriftliche Rezepte füllen</label>
+      <p id="d-info" class="leise"></p>
+      <div class="zeile">
+        <button class="knopf" id="d-los">Drucken</button>
+        <button class="knopf hell" id="d-test">Probeblatt</button>
+        <button class="knopf hell" id="d-trenn">Trennkarten für Register</button>
+      </div>
+      <div class="zeile" style="margin-top:8px">
+        <button class="knopf hell klein" id="d-markieren">Auswahl als gedruckt markieren</button>
+      </div>
+      <div class="hinweis">Im Druckdialog einstellen: <b>Papierformat A4</b>, <b>Querformat</b>, <b>Skalierung 100 % / Tatsächliche Größe</b> (nicht „an Seite anpassen“), Ränder <b>keine</b>, Hintergrundgrafiken <b>an</b>, Papierart <b>Karton / schweres Papier</b>.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SICHERN ================= -->
+<section id="v-sichern" class="ansicht">
+  <h2>Sichern und auf alle Geräte bringen</h2>
+  <div class="box">
+    <p>Neue und geänderte Rezepte speichert die Kartei zunächst <b>nur in diesem Browser</b>. Damit sie auf Handy, Tablet und Laptop erscheinen und der QR-Code „Kartei“ überall funktioniert, laden Sie den aktuellen Stand als <code>rezepte.js</code> herunter und ersetzen damit die gleichnamige Datei im Repository (Ordner <code>docs/rezeptkartei/</code>).</p>
+    <div class="zeile">
+      <button class="knopf" id="s-js">rezepte.js herunterladen</button>
+      <button class="knopf hell" id="s-json">Sicherung als JSON</button>
+    </div>
+    <p class="leise" id="s-stand"></p>
+  </div>
+  <div class="box">
+    <h3 style="margin-top:0">Kategorien (Register)</h3>
+    <p class="leise">Eine Kategorie je Zeile, Farbe nach dem Strich. Reihenfolge = Reihenfolge im Karteikasten.</p>
+    <div class="feld"><textarea id="s-kat" rows="13"></textarea></div>
+    <div class="zeile"><button class="knopf" id="s-kat-speichern">Kategorien speichern</button>
+      <button class="knopf hell" id="s-kat-zurueck">Standard wiederherstellen</button></div>
+  </div>
+  <div class="box">
+    <h3 style="margin-top:0">Gerätespeicher leeren</h3>
+    <p class="leise">Verwirft alle Änderungen in diesem Browser und lädt wieder den Grundbestand aus <code>rezepte.js</code>.</p>
+    <button class="knopf hell" id="s-reset">Auf Grundbestand zurücksetzen</button>
+  </div>
+</section>
+
+<!-- ================= ANLEITUNG ================= -->
+<section id="v-anleitung" class="ansicht">
+  <h2>So funktioniert die Rezeptkartei</h2>
+  <div class="box">
+    <h3 style="margin-top:0">Das System</h3>
+    <p>Jedes Rezept ist eine Karteikarte im Format <b>DIN A6 quer (148 × 105 mm)</b>. Die <b>Vorderseite</b> zeigt Titel, Zeit, Portionen, die Zutatenliste mit Mengen, die benötigten Geräte und einen <b>QR-Code</b> zum Originalrezept oder Video. Die <b>Rückseite</b> enthält die nummerierten Arbeitsschritte und einen Tipp. Die Karten stehen nach Kategorien sortiert im Kasten, das farbige Band oben zeigt das Register.</p>
+  </div>
+  <div class="box">
+    <h3 style="margin-top:0">Was Sie brauchen</h3>
+    <ul>
+      <li><b>Karteikasten DIN A6 quer</b> mit Deckel (Holz, Metall oder Kunststoff). In der Küche besser nicht direkt neben Herd oder Fenster, Kunststoff kann sich bei Hitze verziehen.</li>
+      <li><b>Leitregister A6 quer</b> (Trennkarten mit Reiter) oder die selbst gedruckten Trennkarten auf farbigem Karton.</li>
+      <li><b>Papier: Karton A4, 200 bis 250 g/m², matt, weiß.</b> 200 g/m² laufen durch fast jeden Drucker, 250 g/m² meist nur über den hinteren Einzelblatteinzug. Im Handbuch steht das Höchstgewicht. Glänzendes Fotopapier ist ungeeignet, weil man darauf schlecht Notizen macht.</li>
+      <li><b>Schneidemaschine oder Rollschneider.</b> A4 einmal längs und einmal quer halbiert ergibt genau vier A6-Karten.</li>
+      <li>Nach Wunsch: <b>Eckenrunder</b> (Karten lassen sich leichter greifen) und <b>Laminiergerät mit A6-Folien</b> gegen Fettspritzer. Laminierte Karten werden etwa 3 mm größer; vor dem Kauf die Innenmaße des Kastens prüfen oder den Folienrand knapp abschneiden.</li>
+    </ul>
+  </div>
+  <div class="box">
+    <h3 style="margin-top:0">Drucken in fünf Schritten</h3>
+    <ol>
+      <li>Unter <b>Drucken</b> erst ein <b>Probeblatt</b> auf normalem Papier drucken. Gegen das Licht halten: Die Rückseite von Karte 1 muss genau hinter Karte 1 liegen und aufrecht stehen. Sonst die Einstellung „Beidseitiger Druck“ bzw. „um 180° drehen“ ändern.</li>
+      <li>Karten auswählen (zum Beispiel „nur noch nicht gedruckte“) und <b>Drucken</b> drücken.</li>
+      <li>Im Druckdialog: A4, Querformat, 100 %, keine Ränder, Hintergrundgrafiken an, beidseitig. Papierart „Karton“ wählen, sonst verschmiert die Tinte.</li>
+      <li>Kann der Drucker nicht beidseitig drucken: erst „nur Vorderseiten“ drucken, Stapel wenden (wie beim Probeblatt ermittelt) und „nur Rückseiten“ drucken.</li>
+      <li>An den gestrichelten Linien schneiden, danach „Auswahl als gedruckt markieren“. So weiß die Kartei, welche Karten Sie schon haben.</li>
+    </ol>
+  </div>
+  <div class="box">
+    <h3 style="margin-top:0">Neue Rezepte aufnehmen</h3>
+    <p><b>Instagram:</b> Beim Beitrag auf „…“ bzw. das Teilen-Symbol tippen, „Link kopieren“ und unter <b>Importieren</b> in das Feld „Link“ einfügen. Den Beschreibungstext lang antippen, kopieren und in „Rezepttext“ einfügen. Steht das Rezept nur im Video: Screenshot machen und den KI-Auftrag (Weg 2) nutzen.</p>
+    <p><b>Cookidoo:</b> Rezept in der App oder unter cookidoo.de öffnen, „Teilen“ und „Link kopieren“. Zutaten und Schritte markieren und kopieren oder Screenshots mit dem KI-Auftrag umwandeln. Thermomix-Angaben wie „10 Sek./Stufe 5“ bleiben in den Schritten erhalten. Der QR-Code öffnet das Rezept dann direkt in Cookidoo (Anmeldung nötig).</p>
+    <p><b>Webseiten und Blogs:</b> Text kopieren (Weg 1). Am Rechner geht es noch genauer: Seitenquelltext öffnen (Strg + U), alles kopieren und bei Weg 3 einfügen.</p>
+    <p><b>Handschriftlich:</b> Leere Karten mitdrucken oder das Rezept fotografieren und per KI-Auftrag erfassen.</p>
+  </div>
+  <div class="box">
+    <h3 style="margin-top:0">In der Küche</h3>
+    <p>QR-Code mit der Handykamera scannen. Die Küchenansicht zeigt große Schrift, rechnet die Mengen für eine andere Portionenzahl um, streicht erledigte Zutaten und Schritte durch (antippen) und hält auf Wunsch den Bildschirm wach.</p>
+  </div>
+  <div class="hinweis"><b>Urheberrecht:</b> Diese Seite liegt öffentlich im Netz. Zutatenlisten sind in der Regel frei, ausführliche Originaltexte, Fotos und Cookidoo-Rezepte gehören aber den Urhebern. Schritte deshalb in eigenen Worten kurz zusammenfassen und für den Rest auf das Original verlinken. Genau dafür ist der QR-Code da.</div>
+</section>
+</main>
+
+<div id="druckbereich"></div>
+
+<script>
+/* =========================================================
+   1. Kategorien und Speicher
+   ========================================================= */
+const STANDARD_KAT = [
+  ['Frühstück & Brunch','#e0a21b'], ['Backen & Brot','#b8743a'], ['Süßes & Cookie Dough','#d9658f'],
+  ['Hauptgerichte','#c8473f'], ['Vegetarisch','#4f9d4a'], ['Pasta & Reis','#e07b2e'],
+  ['Suppen & Eintöpfe','#8661b8'], ['Salate & Bowls','#78a82c'], ['Beilagen & Saucen','#2a9696'],
+  ['Snacks & Fingerfood','#9a7b4f'], ['Getränke','#3a86c8'], ['Grundrezepte','#6f6f6f']
+];
+const SP = {rez:'rezeptkartei.rezepte', del:'rezeptkartei.geloescht', kat:'rezeptkartei.kategorien', opt:'rezeptkartei.druck'};
+const lies = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch(e) { return d; } };
+const schreib = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+
+let KAT = lies(SP.kat, STANDARD_KAT);
+let rezepte = [];
+rezepte = ladeRezepte();
+
+function ladeRezepte(){
+  const basis = (window.REZEPTE || []).map(normalisiere);
+  const lokal = lies(SP.rez, []).map(normalisiere);
+  const geloescht = new Set(lies(SP.del, []));
+  const m = new Map(lokal.map(r => [r.id, r]));
+  for (const b of basis) {
+    if (geloescht.has(b.id)) continue;
+    const l = m.get(b.id);
+    if (!l || (b.geaendert || '') > (l.geaendert || '')) m.set(b.id, {...b, gedruckt: l?.gedruckt || b.gedruckt});
+  }
+  return [...m.values()];
+}
+function speichereAlle(){ schreib(SP.rez, rezepte); }
+function farbe(kat){ const k = KAT.find(x => x[0] === kat); return k ? k[1] : '#888'; }
+function katIndex(kat){ const i = KAT.findIndex(x => x[0] === kat); return i < 0 ? 999 : i; }
+
+function normalisiere(r){
+  const liste = v => Array.isArray(v) ? v.map(s => String(s).trim()).filter(Boolean)
+                   : String(v || '').split('\n').map(s => s.trim()).filter(Boolean);
+  return {
+    id: r.id || neueId(r.titel),
+    titel: String(r.titel || 'Ohne Titel').trim(),
+    kategorie: r.kategorie || (KAT[0] && KAT[0][0]),
+    portionen: Number(r.portionen) || 4,
+    portionenEinheit: r.portionenEinheit || 'Portionen',
+    zeit: r.zeit || '',
+    schwierigkeit: r.schwierigkeit || 'leicht',
+    zutaten: liste(r.zutaten), geraete: liste(r.geraete), schritte: liste(r.schritte),
+    tipp: r.tipp || '', quelle: r.quelle || '',
+    tags: Array.isArray(r.tags) ? r.tags : String(r.tags || '').split(',').map(s => s.trim()).filter(Boolean),
+    geaendert: r.geaendert || new Date().toISOString(),
+    gedruckt: r.gedruckt || ''
+  };
+}
+function neueId(t){
+  const s = String(t || 'rezept').toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss')
+    .replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40);
+  let id = s || 'rezept', n = 2;
+  while (rezepte?.some?.(r => r.id === id)) id = s + '-' + n++;
+  return id;
+}
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $ = id => document.getElementById(id);
+
+/* =========================================================
+   2. Mengen erkennen und umrechnen
+   ========================================================= */
+const BRUCH = {'½':.5,'¼':.25,'¾':.75,'⅓':1/3,'⅔':2/3,'⅛':.125};
+function zahl(s){
+  s = s.trim();
+  if (BRUCH[s] != null) return BRUCH[s];
+  let m = s.match(/^(\d+)\s*([½¼¾⅓⅔⅛])$/); if (m) return +m[1] + BRUCH[m[2]];
+  m = s.match(/^(\d+)\s+(\d+)\/(\d+)$/); if (m) return +m[1] + m[2]/m[3];
+  m = s.match(/^(\d+)\/(\d+)$/); if (m) return m[1]/m[2];
+  return parseFloat(s.replace(',', '.'));
+}
+const MENGE = /^\s*((?:\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:[.,]\d+)?\s*[½¼¾⅓⅔⅛]?|[½¼¾⅓⅔⅛])(?:\s*(?:-|–|bis)\s*(?:\d+(?:[.,]\d+)?))?)\s*(.*)$/;
+function zerlege(zeile){
+  const m = zeile.match(MENGE);
+  if (!m) return {menge:'', rest:zeile};
+  // Menge plus direkt folgende Einheit zusammenhalten
+  const e = m[2].match(/^(g|kg|mg|ml|l|cl|dl|EL|TL|Msp\.?|Pck\.?|Prise[n]?|Stück|Stk\.?|Bund|Dose[n]?|Becher|Zehe[n]?|Scheibe[n]?|Tasse[n]?|Glas|Handvoll|Blatt|Blätter|Zweig[e]?)\b\.?\s*(.*)$/i);
+  return e ? {menge: m[1] + ' ' + e[1], rest: e[2], zahl: m[1]} : {menge: m[1], rest: m[2], zahl: m[1]};
+}
+function deZahl(x){
+  if (x >= 100) return String(Math.round(x / 5) * 5);
+  if (x >= 10) return String(Math.round(x));
+  const r = Math.round(x * 4) / 4;
+  const ganz = Math.floor(r), frac = r - ganz;
+  const b = {0:'',0.25:'¼',0.5:'½',0.75:'¾'}[frac];
+  return b === undefined ? String(Math.round(x*10)/10).replace('.', ',') : (ganz ? ganz + (b ? ' ' + b : '') : (b || '0'));
+}
+function skaliere(zeile, f){
+  if (f === 1) return zeile;
+  const m = zeile.match(MENGE); if (!m) return zeile;
+  const teile = m[1].split(/\s*(?:-|–|bis)\s*/).map(zahl);
+  if (teile.some(isNaN)) return zeile;
+  return teile.map(t => deZahl(t * f)).join('–') + ' ' + m[2];
+}
+// Amerikanische Einheiten in metrische umrechnen
+function metrisch(z){
+  const n = '(\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:[.,]\\d+)?|[½¼¾⅓⅔])';
+  const r = (re, fn) => z = z.replace(new RegExp(n + re, 'gi'), (_, a) => fn(zahl(a)));
+  r('\\s*(?:fl\\.?\\s*oz)\\b', v => Math.round(v * 30) + ' ml');
+  // Cups: trockene Zutaten in Gramm, Flüssigkeiten in ml
+  z = z.replace(new RegExp(n + '\\s*(?:cups?|tassen?)\\b\\s*(.*)$', 'i'), (_, a, rest) => {
+    const v = zahl(a), g = [[/mehl|flour/i,125],[/puderzucker|powdered|icing/i,120],[/brauner|brown sugar/i,220],[/zucker|sugar/i,200],
+      [/butter/i,225],[/haferflocken|oats/i,90],[/reis|rice/i,190],[/kakao|cocoa/i,100],[/schoko|chocolate|chips/i,170],[/nüsse|nuts|mandeln|almonds/i,140]]
+      .find(([re]) => re.test(rest));
+    return (g ? Math.round(v * g[1] / 5) * 5 + ' g ' : Math.round(v * 240 / 10) * 10 + ' ml ') + rest;
+  });
+  r('\\s*(?:tbsp|tablespoons?|tbs)\\b\\.?', v => deZahl(v) + ' EL');
+  r('\\s*(?:tsp|teaspoons?)\\b\\.?', v => deZahl(v) + ' TL');
+  r('\\s*(?:oz|ounces?)\\b', v => Math.round(v * 28.35) + ' g');
+  r('\\s*(?:lbs?|pounds?)\\b', v => Math.round(v * 453.6 / 10) * 10 + ' g');
+  r('\\s*(?:°\\s*F|degrees?\\s*F(?:ahrenheit)?)\\b', v => Math.round((v - 32) * 5 / 9 / 5) * 5 + ' °C');
+  z = z.replace(/\b(\d+)\s*(?:°\s*C|grad)\b/gi, '$1 °C');
+  return z;
+}
+
+/* =========================================================
+   3. QR-Code
+   ========================================================= */
+function karteiLink(r){ return location.href.split('#')[0].split('?')[0] + '#r=' + encodeURIComponent(r.id); }
+function qrZiel(r, modus){
+  if (modus === 'aus') return null;
+  if (modus === 'kartei' || !r.quelle) return {url: karteiLink(r), text: 'Küchenansicht'};
+  return {url: r.quelle, text: quellName(r.quelle)};
+}
+function quellName(u){
+  if (/instagram\./i.test(u)) return 'Instagram';
+  if (/cookidoo\./i.test(u)) return 'Cookidoo';
+  if (/tiktok\./i.test(u)) return 'TikTok';
+  if (/youtu/i.test(u)) return 'YouTube';
+  if (/chefkoch\./i.test(u)) return 'Chefkoch';
+  try { return new URL(u).hostname.replace(/^www\./, ''); } catch(e) { return 'Original'; }
+}
+function qrSvg(url){
+  try {
+    qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+    const q = qrcode(0, 'M'); q.addData(url); q.make();
+    return q.createSvgTag({cellSize: 2, margin: 0, scalable: true});
+  } catch(e) { return '<div style="font-size:6pt">Link zu lang</div>'; }
+}
+
+/* =========================================================
+   4. Karte zeichnen (Vorder- und Rückseite)
+   ========================================================= */
+function listenHTML(zeilen, mitMenge){
+  return zeilen.map(z => {
+    if (/:\s*$/.test(z)) return `<li class="zw">${esc(z.replace(/:\s*$/, ''))}</li>`;
+    if (!mitMenge) return `<li>${esc(z)}</li>`;
+    const t = zerlege(z);
+    return `<li><span class="m">${esc(t.menge)}</span>${esc(t.rest)}</li>`;
+  }).join('');
+}
+function vorderseite(r, opt = {}){
+  const el = document.createElement('div');
+  el.className = 'karte vorne'; el.style.setProperty('--f', farbe(r.kategorie));
+  const ziel = qrZiel(r, opt.qr || 'quelle');
+  const zwei = r.zutaten.length > 9 ? ' zwei' : '';
+  el.innerHTML = `
+    <div class="reiterband"><span>${esc(r.kategorie)}</span><span>${esc(r.tags.slice(0,3).join(' · '))}</span></div>
+    <div class="innen">
+      <div class="titel">${esc(r.titel)}</div>
+      <div class="info">${r.zeit ? `<span>⏱ ${esc(r.zeit)}</span>` : ''}<span>🍽 ${r.portionen} ${esc(r.portionenEinheit)}</span><span>◆ ${esc(r.schwierigkeit)}</span></div>
+      <div class="rumpf">
+        <div class="spalteL"><div class="ueber">Zutaten</div><ul class="zut${zwei}">${listenHTML(r.zutaten, true)}</ul></div>
+        <div class="spalteR">
+          <div>${r.geraete.length ? `<div class="ueber">Geräte</div><ul class="ger">${listenHTML(r.geraete)}</ul>` : ''}</div>
+          ${ziel ? `<div class="qr">${qrSvg(ziel.url)}<div class="qrtext">${esc(ziel.text)}</div></div>` : ''}
+        </div>
+      </div>
+    </div>`;
+  return el;
+}
+function rueckseite(r){
+  const el = document.createElement('div');
+  el.className = 'karte hinten'; el.style.setProperty('--f', farbe(r.kategorie));
+  el.innerHTML = `
+    <div class="reiterband" style="height:4mm"></div>
+    <div class="innen">
+      <div class="kopfHinten"><b>${esc(r.titel)}</b><span>Zubereitung</span></div>
+      <div class="schritte"><ol>${r.schritte.map(s => /:\s*$/.test(s) ? `<li class="zw">${esc(s.replace(/:\s*$/,''))}</li>` : `<li>${esc(s.replace(/^\s*(?:schritt\s*)?\d+\s*[.):]\s*/i,''))}</li>`).join('')}</ol>
+        ${r.tipp ? `<div class="tipp"><b>Tipp:</b> ${esc(r.tipp)}</div>` : ''}</div>
+    </div>
+    <div class="fuss"><span>${esc(r.quelle ? 'Quelle: ' + quellName(r.quelle) : '')}</span><span>${esc(r.kategorie)}</span></div>`;
+  return el;
+}
+function leereKarte(seite){
+  const el = document.createElement('div');
+  el.className = 'karte leerkarte'; el.style.setProperty('--f', '#bbb');
+  el.innerHTML = `<div class="reiterband" style="${seite==='hinten'?'height:4mm':''}"></div><div class="innen">
+    ${seite === 'vorne' ? '<div class="titel" style="color:#bbb;font-size:9pt">Rezept: ______________________________</div><div class="info" style="color:#bbb">Zeit: ________ · Portionen: ____</div><div class="ueber" style="color:#999">Zutaten</div>' : '<div class="ueber" style="color:#999">Zubereitung</div>'}
+    <div class="linien"></div></div>`;
+  return el;
+}
+// Schrift verkleinern, bis alles passt. Gibt false zurück, wenn es auch klein nicht passt.
+function einpassen(karte){
+  const teile = [...karte.querySelectorAll('.spalteL,.spalteR,.schritte,.innen')];
+  const zuViel = () => teile.some(t => t.scrollHeight > t.clientHeight + 1 || t.scrollWidth > t.clientWidth + 1);
+  let fs = 10.5;                                // so groß wie möglich, gut lesbar in der Küche
+  karte.style.setProperty('--fs', fs + 'pt');
+  while (zuViel() && fs > 6.5) { fs -= 0.25; karte.style.setProperty('--fs', fs + 'pt'); }
+  return !zuViel();
+}
+function skaliert(karte, breitePx){
+  const box = document.createElement('div');
+  box.className = 'vorschau';
+  document.body.appendChild(karte);           // zum Messen kurz einhängen
+  karte.style.position = 'absolute'; karte.style.left = '-10000px';
+  const ok = einpassen(karte);
+  const w = karte.offsetWidth, h = karte.offsetHeight, s = breitePx / w;
+  karte.style.left = '0'; karte.style.transform = `scale(${s})`;
+  box.style.width = breitePx + 'px'; box.style.height = (h * s) + 'px';
+  box.appendChild(karte);
+  return {box, ok};
+}
+
+/* =========================================================
+   5. Ansichten
+   ========================================================= */
+let aktKat = 'alle', aktRezept = null;
+function zeige(v, ohneHash){
+  document.querySelectorAll('.ansicht').forEach(a => a.classList.toggle('aktiv', a.id === 'v-' + v));
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('aktiv', b.dataset.v === v));
+  if (v === 'kartei') zeichneKartei();
+  if (v === 'druck') zeichneDruckauswahl();
+  if (v === 'sichern') zeichneSichern();
+  if (v === 'bearbeiten' && !ohneHash) bearbeite(null);
+  if (!ohneHash && v !== 'rezept') history.replaceState(null, '', '#' + v);
+  window.scrollTo(0, 0);
+}
+$('nav').onclick = e => { if (e.target.dataset.v) zeige(e.target.dataset.v); };
+
+function sortiert(liste){ return [...liste].sort((a,b) => katIndex(a.kategorie) - katIndex(b.kategorie) || a.titel.localeCompare(b.titel, 'de')); }
+
+function zeichneKartei(){
+  const q = $('suche').value.trim().toLowerCase();
+  const treffer = r => !q || [r.titel, r.kategorie, ...r.zutaten, ...r.tags].join(' ').toLowerCase().includes(q);
+  const reg = $('register');
+  const katListe = [['alle', '#2b2620'], ...KAT, ...[...new Set(rezepte.map(r => r.kategorie))].filter(k => !KAT.some(x => x[0] === k)).map(k => [k, '#888'])];
+  reg.innerHTML = katListe.map(([k, f]) => {
+    const n = rezepte.filter(r => (k === 'alle' || r.kategorie === k) && treffer(r)).length;
+    if (k !== 'alle' && !n && !q && aktKat !== k) return `<button class="reiter" style="--f:${f};opacity:.25" data-k="${esc(k)}">${esc(k)}</button>`;
+    return `<button class="reiter ${aktKat === k ? 'aktiv' : ''}" style="--f:${f}" data-k="${esc(k)}">${esc(k)}<span class="anz">${n}</span></button>`;
+  }).join('');
+  const liste = sortiert(rezepte.filter(r => (aktKat === 'alle' || r.kategorie === aktKat) && treffer(r)));
+  $('kacheln').innerHTML = liste.length ? liste.map(r => `
+    <div class="kachel" style="--f:${farbe(r.kategorie)}" data-id="${esc(r.id)}">
+      <div class="kat">${esc(r.kategorie)}</div>
+      <div class="tit">${esc(r.titel)}</div>
+      <div class="meta">${esc(r.zeit)}${r.zeit ? ' · ' : ''}${r.portionen} ${esc(r.portionenEinheit)} · ${r.zutaten.filter(z => !/:\s*$/.test(z)).length} Zutaten</div>
+      <div class="marken">${r.quelle ? `<span class="marke">${esc(quellName(r.quelle))}</span>` : ''}${!r.gedruckt ? '<span class="marke">noch nicht gedruckt</span>' : ''}</div>
+    </div>`).join('') : '<div class="leer">Keine Karten gefunden. Über „+ Neues Rezept“ oder „Importieren“ legen Sie eine an.</div>';
+}
+$('register').onclick = e => { const b = e.target.closest('.reiter'); if (b) { aktKat = b.dataset.k; zeichneKartei(); } };
+$('suche').oninput = zeichneKartei;
+$('kacheln').onclick = e => { const k = e.target.closest('.kachel'); if (k) oeffne(k.dataset.id); };
+
+/* ---------- Rezept / Küchenansicht ---------- */
+let faktor = 1, wachSperre = null;
+function oeffne(id){
+  const r = rezepte.find(x => x.id === id);
+  if (!r) { zeige('kartei'); return; }
+  aktRezept = r; faktor = 1;
+  history.replaceState(null, '', '#r=' + encodeURIComponent(id));
+  zeige('rezept', true);
+  const breite = Math.min(520, document.querySelector('main').clientWidth - 32);
+  const kp = $('r-karten'); kp.innerHTML = '';
+  for (const [name, k] of [['Vorderseite', vorderseite(r)], ['Rückseite', rueckseite(r)]]) {
+    const f = document.createElement('figure');
+    f.innerHTML = `<figcaption>${name}</figcaption>`;
+    f.appendChild(skaliert(k, breite).box); kp.appendChild(f);
+  }
+  zeichneKueche();
+}
+function zeichneKueche(){
+  const r = aktRezept, p = Math.round(r.portionen * faktor);
+  $('r-kueche').innerHTML = `
+    <h2 style="margin-top:0">${esc(r.titel)}</h2>
+    <div class="leise">${esc(r.kategorie)} · ${esc(r.zeit)} · ${esc(r.schwierigkeit)}
+      ${r.quelle ? ` · <a href="${esc(r.quelle)}" target="_blank" rel="noopener">Original bei ${esc(quellName(r.quelle))} öffnen</a>` : ''}</div>
+    <div class="portionen"><button id="k-minus">−</button><b>${p} ${esc(r.portionenEinheit)}</b><button id="k-plus">+</button>
+      ${faktor !== 1 ? '<span class="leise">Mengen umgerechnet</span>' : ''}</div>
+    <h3>Zutaten</h3>
+    <ul>${r.zutaten.map(z => /:\s*$/.test(z) ? `<li class="zwischen">${esc(z)}</li>` : `<li>${esc(skaliere(z, faktor))}</li>`).join('')}</ul>
+    ${r.geraete.length ? `<h3>Geräte</h3><ul>${r.geraete.map(g => `<li>${esc(g)}</li>`).join('')}</ul>` : ''}
+    <h3>Zubereitung <span class="leise">(Schritt antippen = erledigt)</span></h3>
+    <ol>${r.schritte.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
+    ${r.tipp ? `<div class="hinweis"><b>Tipp:</b> ${esc(r.tipp)}</div>` : ''}`;
+  $('k-minus').onclick = () => { if (p > 1) { faktor = (p - 1) / r.portionen; zeichneKueche(); } };
+  $('k-plus').onclick = () => { faktor = (p + 1) / r.portionen; zeichneKueche(); };
+  $('r-kueche').querySelectorAll('ul li:not(.zwischen)').forEach(li => li.onclick = () => li.classList.toggle('erledigt'));
+  const schritte = [...$('r-kueche').querySelectorAll('ol li')];
+  const markiere = () => { const i = schritte.findIndex(li => !li.classList.contains('erledigt')); schritte.forEach((li, j) => li.classList.toggle('jetzt', j === i)); };
+  schritte.forEach(li => li.onclick = () => { li.classList.toggle('erledigt'); markiere(); });
+  markiere();
+}
+$('r-wach').onclick = async () => {
+  try {
+    if (wachSperre) { await wachSperre.release(); wachSperre = null; $('r-wach').textContent = 'Bildschirm wach halten'; return; }
+    wachSperre = await navigator.wakeLock.request('screen');
+    $('r-wach').textContent = '✓ Bildschirm bleibt an';
+    wachSperre.addEventListener('release', () => { wachSperre = null; $('r-wach').textContent = 'Bildschirm wach halten'; });
+  } catch(e) { alert('Dieser Browser kann den Bildschirm nicht wach halten.'); }
+};
+$('r-bearb').onclick = () => { bearbeite(aktRezept); zeige('bearbeiten', true); };
+$('r-druck').onclick = () => drucke([aktRezept]);
+$('r-loesch').onclick = () => {
+  if (!confirm(`„${aktRezept.titel}“ wirklich löschen?`)) return;
+  rezepte = rezepte.filter(r => r !== aktRezept);
+  schreib(SP.del, [...new Set([...lies(SP.del, []), aktRezept.id])]);
+  speichereAlle(); zeige('kartei');
+};
+
+/* ---------- Bearbeiten ---------- */
+let bearbeitet = null;
+const FELDER = ['titel','kategorie','schwierigkeit','portionen','zeit','zutaten','geraete','schritte','tipp','quelle','tags'];
+function bearbeite(r){
+  bearbeitet = r && rezepte.includes(r) ? r : null;
+  $('b-ueber').textContent = bearbeitet ? 'Rezept bearbeiten' : 'Neues Rezept';
+  $('f-kategorie').innerHTML = KAT.map(k => `<option>${esc(k[0])}</option>`).join('');
+  const v = r || {};
+  if (v.kategorie && !KAT.some(k => k[0] === v.kategorie)) $('f-kategorie').innerHTML += `<option>${esc(v.kategorie)}</option>`;
+  $('f-titel').value = v.titel || ''; $('f-kategorie').value = v.kategorie || (aktKat !== 'alle' ? aktKat : KAT[0][0]);
+  $('f-schwierigkeit').value = v.schwierigkeit || 'leicht'; $('f-portionen').value = v.portionen || 4;
+  $('f-pEinheit').value = v.portionenEinheit || 'Portionen'; $('f-zeit').value = v.zeit || '';
+  $('f-zutaten').value = (v.zutaten || []).join('\n'); $('f-geraete').value = (v.geraete || []).join('\n');
+  $('f-schritte').value = (v.schritte || []).join('\n'); $('f-tipp').value = v.tipp || '';
+  $('f-quelle').value = v.quelle || ''; $('f-tags').value = (v.tags || []).join(', ');
+  $('b-meldung').textContent = '';
+  vorschau();
+}
+function ausFormular(){
+  return normalisiere({
+    id: bearbeitet ? bearbeitet.id : undefined,
+    titel: $('f-titel').value, kategorie: $('f-kategorie').value, schwierigkeit: $('f-schwierigkeit').value,
+    portionen: $('f-portionen').value, portionenEinheit: $('f-pEinheit').value, zeit: $('f-zeit').value,
+    zutaten: $('f-zutaten').value, geraete: $('f-geraete').value, schritte: $('f-schritte').value,
+    tipp: $('f-tipp').value, quelle: $('f-quelle').value.trim(), tags: $('f-tags').value
+  });
+}
+let vorschauTimer;
+function vorschau(){
+  clearTimeout(vorschauTimer);
+  vorschauTimer = setTimeout(() => {
+    const r = ausFormular(), ziel = $('b-vorschau'); ziel.innerHTML = '';
+    const breite = Math.min(470, ziel.clientWidth || 470);
+    const meld = [];
+    for (const [name, k] of [['Vorderseite', vorderseite(r)], ['Rückseite', rueckseite(r)]]) {
+      const {box, ok} = skaliert(k, breite);
+      const f = document.createElement('figure');
+      f.innerHTML = `<figcaption>${name}${ok ? '' : ' · <span class="warnung">zu voll, Text wird abgeschnitten</span>'}</figcaption>`;
+      f.appendChild(box); ziel.appendChild(f);
+      if (!ok) meld.push(name);
+    }
+  }, 250);
+}
+document.querySelectorAll('#v-bearbeiten input,#v-bearbeiten textarea,#v-bearbeiten select').forEach(e => e.addEventListener('input', vorschau));
+$('b-abbruch').onclick = () => bearbeitet ? oeffne(bearbeitet.id) : zeige('kartei');
+$('b-speichern').onclick = () => {
+  const r = ausFormular();
+  if (!r.titel || r.titel === 'Ohne Titel') { $('b-meldung').textContent = 'Bitte einen Titel eingeben.'; return; }
+  r.geaendert = new Date().toISOString();
+  if (bearbeitet) { r.gedruckt = ''; rezepte[rezepte.indexOf(bearbeitet)] = r; }
+  else rezepte.push(r);
+  speichereAlle(); oeffne(r.id);
+};
+
+/* =========================================================
+   6. Import
+   ========================================================= */
+const KOPF = {
+  zutaten: /^(zutaten|ingredients?|du brauchst|ihr braucht|einkaufsliste|das brauchst du|was du brauchst)\b/i,
+  schritte: /^(zubereitung|anleitung|so geht'?s|so wird'?s gemacht|schritte|instructions?|method|directions|preparation|steps)\b/i,
+  geraete: /^(utensilien|geräte|equipment|zubehör|küchenhelfer|tools)\b/i,
+  tipp: /^(tipps?|hinweise?|notes?|variante[n]?)\b/i
+};
+function textImport(text, link){
+  const r = {zutaten: [], schritte: [], geraete: [], tipp: '', tags: [], quelle: link || ''};
+  const emoji = /[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{20E3}]/gu;
+  let zeilen = text.split(/\r?\n/).map(z => z.replace(emoji, '').replace(/^\s*[•●▪︎·*✓✔\-–]\s*/, '').trim());
+  // Hashtags einsammeln und entfernen
+  zeilen = zeilen.map(z => { (z.match(/#[\p{L}\d_]+/gu) || []).forEach(h => r.tags.push(h.slice(1))); return z.replace(/#[\p{L}\d_]+/gu, '').replace(/@[\w.]+/g, '').trim(); }).filter(Boolean);
+  r.tags = [...new Set(r.tags)].slice(0, 4);
+  let modus = null;
+  for (const roh of zeilen) {
+    const z = metrisch(roh);
+    const kopf = Object.keys(KOPF).find(k => KOPF[k].test(z));
+    if (kopf) {
+      modus = kopf;
+      const rest = z.replace(KOPF[kopf], '').replace(/^[\s:()\d\w]*?:\s*/, '').trim();
+      const p = z.match(/(\d+)\s*(portionen|personen|stück|servings?|gläser)/i);
+      if (p) { r.portionen = +p[1]; r.portionenEinheit = /stück/i.test(p[2]) ? 'Stück' : /gläser/i.test(p[2]) ? 'Gläser' : 'Portionen'; }
+      if (kopf === 'tipp' && rest) r.tipp += rest + ' ';
+      continue;
+    }
+    if (!r.titel && !modus) { r.titel = z.replace(/[:!]+$/, '').slice(0, 60); continue; }
+    const p = z.match(/(?:für|for|ergibt|makes)?\s*(\d+)\s*(portionen|personen|stück|servings?)/i);
+    if (p && z.length < 40 && !modus) { r.portionen = +p[1]; r.portionenEinheit = /stück/i.test(p[2]) ? 'Stück' : 'Portionen'; continue; }
+    const t = z.match(/(\d+)\s*(min|minuten|std|stunden)/i);
+    if (t && z.length < 40 && !modus && !r.zeit) { r.zeit = z; continue; }
+    if (!modus) modus = MENGE.test(z) ? 'zutaten' : null;
+    if (!modus) continue;
+    if (modus === 'tipp') r.tipp += z + ' ';
+    else if (modus === 'zutaten' && /^\d+\s*[.)]\s+\D{12,}/.test(z)) { modus = 'schritte'; r.schritte.push(z); }
+    else r[modus].push(modus === 'schritte' ? z.replace(/^\s*(?:schritt\s*)?\d+\s*[.):]\s*/i, '') : z);
+  }
+  r.tipp = r.tipp.trim();
+  r.kategorie = rateKategorie([r.titel, ...r.tags, ...r.zutaten].join(' '));
+  if (link && /cookidoo/i.test(link) && !r.tags.includes('Thermomix')) r.tags.unshift('Thermomix');
+  return r;
+}
+// Kategorie anhand von Stichwörtern vorschlagen (im Formular änderbar)
+const STICHWORT = [
+  ['Süßes & Cookie Dough', /cookie|dough|brownie|dessert|pudding|mousse|tiramisu|eis\b|schoko|nachtisch|schmarrn|crêpe|pancake/i],
+  ['Backen & Brot', /kuchen|torte|brot|brötchen|muffin|hefe|backen|cake|bread|pizza|zopf|plätzchen/i],
+  ['Frühstück & Brunch', /frühstück|breakfast|porridge|granola|müsli|overnight|omelett|rührei|brunch/i],
+  ['Suppen & Eintöpfe', /suppe|soup|eintopf|chili|curry|ramen|brühe/i],
+  ['Salate & Bowls', /salat|salad|bowl/i],
+  ['Pasta & Reis', /pasta|nudel|spaghetti|penne|lasagne|risotto|reis|gnocchi|spätzle/i],
+  ['Getränke', /smoothie|drink|cocktail|limonade|shake|latte|tee\b|punsch|glühwein/i],
+  ['Beilagen & Saucen', /sauce|soße|dip|pesto|dressing|beilage|kartoffel|knödel/i],
+  ['Snacks & Fingerfood', /snack|fingerfood|wrap|toast|bites|häppchen/i],
+  ['Hauptgerichte', /hähnchen|chicken|rind|schwein|fleisch|fisch|lachs|braten|schnitzel|burger|hack/i]
+];
+function rateKategorie(text){
+  const t = STICHWORT.find(([k, re]) => re.test(text) && KAT.some(x => x[0] === k));
+  return t ? t[0] : (KAT.find(x => x[0] === 'Hauptgerichte') || KAT[0])[0];
+}
+$('i-text-los').onclick = () => {
+  const t = $('i-text').value.trim();
+  if (!t && !$('i-link').value) { alert('Bitte Text oder Link einfügen.'); return; }
+  const r = textImport(t, $('i-link').value.trim());
+  bearbeite(r); zeige('bearbeiten', true);
+  $('b-meldung').textContent = 'Bitte prüfen und speichern.';
+};
+
+const PROMPT = `Wandle das folgende Rezept (Text, Screenshot oder Videobeschreibung) in genau dieses JSON-Format um. Antworte nur mit dem JSON, ohne weiteren Text.
+
+{
+  "titel": "kurzer Name, höchstens 40 Zeichen",
+  "kategorie": "eine aus: ${KAT.map(k => k[0]).join(', ')}",
+  "portionen": 4,
+  "portionenEinheit": "Portionen oder Stück",
+  "zeit": "z. B. 20 Min. + 1 Std. Kühlzeit",
+  "schwierigkeit": "leicht, mittel oder anspruchsvoll",
+  "zutaten": ["200 g Mehl", "Für die Creme:", "250 g Quark"],
+  "geraete": ["Backblech", "Handrührgerät"],
+  "schritte": ["kurzer Arbeitsschritt", "…"],
+  "tipp": "ein Satz",
+  "quelle": "Link zum Original, falls bekannt",
+  "tags": ["vegetarisch"]
+}
+
+Regeln: Deutsch mit Umlauten. Nur metrische Einheiten (g, kg, ml, l, EL, TL, Prise, Pck., Stück), keine cups, oz oder °F. Menge immer vorne. Höchstens 14 Zutaten und 8 Schritte, Schritte in eigenen Worten knapp zusammengefasst (je höchstens 25 Wörter), damit alles auf eine Karteikarte im Format A6 passt. Thermomix-Einstellungen (Zeit/Temperatur/Stufe) in den Schritten beibehalten.
+
+Rezept:
+`;
+$('i-prompt').textContent = PROMPT + '[hier Text einfügen oder Screenshot anhängen]';
+$('i-prompt-kopieren').onclick = async () => {
+  try { await navigator.clipboard.writeText(PROMPT); $('i-prompt-kopieren').textContent = '✓ kopiert'; }
+  catch(e) { alert('Kopieren nicht möglich. Bitte den Text markieren und kopieren.'); }
+};
+
+// schema.org/Recipe in unser Format übertragen
+function ausSchema(o){
+  const txt = s => String(s || '').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').trim();
+  const schritte = [];
+  const lauf = x => {
+    if (!x) return;
+    if (typeof x === 'string') x.split(/\n+/).forEach(s => s.trim() && schritte.push(txt(s)));
+    else if (Array.isArray(x)) x.forEach(lauf);
+    else if (x['@type'] === 'HowToSection') { if (x.name) schritte.push(txt(x.name) + ':'); lauf(x.itemListElement); }
+    else lauf(x.text || x.name);
+  };
+  lauf(o.recipeInstructions);
+  const dauer = d => { const m = String(d || '').match(/PT(?:(\d+)H)?(?:(\d+)M)?/); if (!m) return ''; const min = (+m[1] || 0) * 60 + (+m[2] || 0); return min >= 60 ? `${Math.floor(min/60)} Std. ${min % 60 ? (min % 60) + ' Min.' : ''}`.trim() : min + ' Min.'; };
+  const quelle = o.url || o.mainEntityOfPage?.['@id'] || o.mainEntityOfPage || '';
+  return {
+    kategorie: rateKategorie(txt(o.name) + ' ' + (o.recipeCategory || '') + ' ' + (o.keywords || '')),
+    titel: txt(o.name), portionen: parseInt([].concat(o.recipeYield || 4)[0]) || 4,
+    zeit: dauer(o.totalTime || o.cookTime || o.prepTime),
+    zutaten: [].concat(o.recipeIngredient || o.ingredients || []).map(z => metrisch(txt(z))),
+    schritte: schritte.map(metrisch), tipp: '',
+    quelle: typeof quelle === 'string' ? quelle : '',
+    tags: [].concat(o.keywords ? String(o.keywords).split(',').slice(0, 3) : []).map(s => s.trim())
+  };
+}
+function findeRezepte(roh){
+  roh = roh.trim();
+  // Sicherungsdatei rezepte.js
+  roh = roh.replace(/^[\s\S]*?window\.REZEPTE\s*=\s*/, '').replace(/;\s*$/, '');
+  const funde = [];
+  const sammle = o => {
+    if (!o || typeof o !== 'object') return;
+    if (Array.isArray(o)) return o.forEach(sammle);
+    const typ = [].concat(o['@type'] || []);
+    if (typ.includes('Recipe')) return funde.push(ausSchema(o));
+    if (o['@graph']) return sammle(o['@graph']);
+    if (o.rezepte) return sammle(o.rezepte);
+    if (o.titel || o.zutaten) return funde.push(o);
+  };
+  try { sammle(JSON.parse(roh.replace(/^```(?:json)?|```$/g, '').trim())); }
+  catch(e) {
+    // Seitenquelltext: eingebettete Rezeptdaten suchen
+    const re = /<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi; let m;
+    while ((m = re.exec(roh))) { try { sammle(JSON.parse(m[1])); } catch(_) {} }
+    if (!funde.length) { const j = roh.match(/\{[\s\S]*\}/); if (j) try { sammle(JSON.parse(j[0])); } catch(_) {} }
+  }
+  return funde;
+}
+function uebernehme(roh){
+  const funde = findeRezepte(roh);
+  if (!funde.length) { $('i-meldung').textContent = 'Keine Rezeptdaten gefunden. Bitte Weg 1 (Text) versuchen.'; return; }
+  if (funde.length === 1) { bearbeite(normalisiere({...funde[0], id: undefined})); zeige('bearbeiten', true); $('b-meldung').textContent = 'Bitte prüfen und speichern.'; return; }
+  let neu = 0, ersetzt = 0;
+  for (const f of funde) {
+    const r = normalisiere(f); const i = rezepte.findIndex(x => x.id === r.id);
+    if (i >= 0) { if (r.geaendert >= rezepte[i].geaendert) { rezepte[i] = r; ersetzt++; } } else { rezepte.push(r); neu++; }
+  }
+  speichereAlle(); $('i-meldung').textContent = `${neu} neue und ${ersetzt} aktualisierte Rezepte übernommen.`;
+}
+$('i-json-los').onclick = () => uebernehme($('i-json').value);
+$('i-datei').onchange = async e => { const f = e.target.files[0]; if (f) uebernehme(await f.text()); e.target.value = ''; };
+
+/* =========================================================
+   7. Druck
+   ========================================================= */
+let auswahl = new Set();
+const opt = lies(SP.opt, {qr: 'quelle', duplex: 'spalten', dreh: false, schnitt: true, leer: false});
+$('d-qr').value = opt.qr; $('d-duplex').value = opt.duplex; $('d-dreh').checked = opt.dreh; $('d-schnitt').checked = opt.schnitt; $('d-leer').checked = opt.leer;
+['d-qr','d-duplex','d-dreh','d-schnitt','d-leer'].forEach(id => $(id).onchange = () => {
+  Object.assign(opt, {qr: $('d-qr').value, duplex: $('d-duplex').value, dreh: $('d-dreh').checked, schnitt: $('d-schnitt').checked, leer: $('d-leer').checked});
+  schreib(SP.opt, opt); infoDruck();
+});
+function zeichneDruckauswahl(){
+  if (!auswahl.size) rezepte.filter(r => !r.gedruckt).forEach(r => auswahl.add(r.id));
+  let html = '', letzte = null;
+  for (const r of sortiert(rezepte)) {
+    if (r.kategorie !== letzte) { letzte = r.kategorie; html += `<label class="gruppe" style="color:${farbe(r.kategorie)}"><input type="checkbox" data-kat="${esc(r.kategorie)}"> ${esc(r.kategorie)}</label>`; }
+    html += `<label><input type="checkbox" data-id="${esc(r.id)}" ${auswahl.has(r.id) ? 'checked' : ''}> ${esc(r.titel)} ${r.gedruckt ? '<span class="leise">(gedruckt)</span>' : ''}</label>`;
+  }
+  $('d-liste').innerHTML = html || '<p class="leise">Noch keine Rezepte.</p>';
+  infoDruck();
+}
+$('d-liste').onchange = e => {
+  const c = e.target;
+  if (c.dataset.id) c.checked ? auswahl.add(c.dataset.id) : auswahl.delete(c.dataset.id);
+  if (c.dataset.kat) rezepte.filter(r => r.kategorie === c.dataset.kat).forEach(r => c.checked ? auswahl.add(r.id) : auswahl.delete(r.id));
+  zeichneDruckauswahl();
+};
+$('d-alle').onclick = () => { rezepte.forEach(r => auswahl.add(r.id)); zeichneDruckauswahl(); };
+$('d-keine').onclick = () => { auswahl.clear(); auswahl.add('__'); zeichneDruckauswahl(); auswahl.delete('__'); };
+$('d-neu').onclick = () => { auswahl = new Set(rezepte.filter(r => !r.gedruckt).map(r => r.id)); auswahl.add('__'); zeichneDruckauswahl(); auswahl.delete('__'); };
+function gewaehlt(){ return sortiert(rezepte.filter(r => auswahl.has(r.id))); }
+function infoDruck(){
+  const n = gewaehlt().length, b = Math.ceil(n / 4);
+  const blaetter = opt.duplex === 'vorne' || opt.duplex === 'hinten' ? b : b;
+  $('d-info').textContent = n ? `${n} Karte(n) → ${blaetter} Blatt Karton A4 (${b * 2} Druckseiten bei Duplex).` : 'Keine Karte ausgewählt.';
+}
+$('d-markieren').onclick = () => {
+  const jetzt = new Date().toISOString();
+  gewaehlt().forEach(r => r.gedruckt = jetzt); speichereAlle(); auswahl.clear(); zeichneDruckauswahl();
+};
+$('d-los').onclick = () => drucke(gewaehlt());
+$('d-test').onclick = () => drucke(null, 'test');
+$('d-trenn').onclick = () => drucke(null, 'trenn');
+
+// Stelle der Rückseite auf dem Blatt: beim Wenden spiegeln sich die Plätze
+function rueckPlatz(i, modus){
+  const z = Math.floor(i / 2), s = i % 2;
+  return modus === 'zeilen' ? (1 - z) * 2 + s : z * 2 + (1 - s);
+}
+function drucke(liste, art){
+  const bereich = $('druckbereich'); bereich.innerHTML = '';
+  let vorne = [], hinten = [];
+  if (art === 'test') {
+    for (let i = 0; i < 4; i++) {
+      const v = document.createElement('div'); v.className = 'karte test'; v.style.setProperty('--f', KAT[i % KAT.length][1]);
+      v.innerHTML = `<b>${i + 1}</b>VORDERSEITE<span class="leise" style="font-size:9pt">oben</span>`;
+      const h = document.createElement('div'); h.className = 'karte test'; h.style.setProperty('--f', KAT[i % KAT.length][1]);
+      h.innerHTML = `<b>${i + 1}</b>Rückseite von Karte ${i + 1}<span class="leise" style="font-size:9pt">oben</span>`;
+      vorne.push(v); hinten.push(h);
+    }
+  } else if (art === 'trenn') {
+    for (const [k, f] of KAT) {
+      const v = document.createElement('div'); v.className = 'karte test'; v.style.setProperty('--f', f);
+      v.innerHTML = `<div class="reiterband" style="height:16mm;font-size:15pt;justify-content:center">${esc(k)}</div>`;
+      vorne.push(v); hinten.push(v.cloneNode(true));
+    }
+  } else {
+    if (!liste.length) { alert('Bitte mindestens eine Karte auswählen.'); return; }
+    vorne = liste.map(r => vorderseite(r, {qr: opt.qr}));
+    hinten = liste.map(r => rueckseite(r));
+    if (opt.leer) while (vorne.length % 4) { vorne.push(leereKarte('vorne')); hinten.push(leereKarte('hinten')); }
+  }
+  const modus = art === 'test' ? (opt.duplex === 'zeilen' ? 'zeilen' : 'spalten') : opt.duplex;
+  const zeigeV = modus !== 'hinten', zeigeH = modus !== 'vorne' || art === 'test';
+  const neuesBlatt = () => { const b = document.createElement('div'); b.className = 'blatt' + (opt.schnitt ? ' schnitt' : ''); for (let i = 0; i < 4; i++) { const p = document.createElement('div'); p.className = 'platz'; b.appendChild(p); } bereich.appendChild(b); return b; };
+  const zuViel = [];
+  for (let s = 0; s < vorne.length; s += 4) {
+    const bv = zeigeV ? neuesBlatt() : null, bh = zeigeH ? neuesBlatt() : null;
+    for (let i = 0; i < 4 && s + i < vorne.length; i++) {
+      if (bv) { bv.children[i].appendChild(vorne[s + i]); if (!einpassen(vorne[s + i]) && liste) zuViel.push(liste[s + i]?.titel); }
+      if (bh) {
+        const h = hinten[s + i];
+        bh.children[rueckPlatz(i, modus === 'zeilen' ? 'zeilen' : 'spalten')].appendChild(h);
+        if (!einpassen(h) && liste) zuViel.push(liste[s + i]?.titel);
+        if (opt.dreh) h.classList.add('gedreht');
+      }
+    }
+  }
+  if (zuViel.filter(Boolean).length && !confirm('Diese Karten sind zu voll, Text wird abgeschnitten:\n\n' + [...new Set(zuViel.filter(Boolean))].join('\n') + '\n\nTrotzdem drucken?')) { bereich.innerHTML = ''; return; }
+  setTimeout(() => window.print(), 150);
+}
+
+/* =========================================================
+   8. Sichern
+   ========================================================= */
+function herunterladen(name, inhalt, typ){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([inhalt], {type: typ})); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+const ohneDruck = () => sortiert(rezepte).map(({gedruckt, ...r}) => r);
+$('s-js').onclick = () => herunterladen('rezepte.js',
+  '// Grundbestand der Rezeptkartei, erzeugt am ' + new Date().toLocaleString('de-DE') + '\nwindow.REZEPTE = ' + JSON.stringify(ohneDruck(), null, 2) + ';\n', 'text/javascript');
+$('s-json').onclick = () => herunterladen('rezeptkartei-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify({rezepte: ohneDruck(), kategorien: KAT}, null, 2), 'application/json');
+function zeichneSichern(){
+  $('s-kat').value = KAT.map(k => k[0] + ' | ' + k[1]).join('\n');
+  const basisIds = new Set((window.REZEPTE || []).map(r => r.id));
+  const nurLokal = rezepte.filter(r => !basisIds.has(r.id)).length;
+  $('s-stand').textContent = `${rezepte.length} Rezepte in der Kartei, davon ${nurLokal} nur auf diesem Gerät.`;
+}
+$('s-kat-speichern').onclick = () => {
+  KAT = $('s-kat').value.split('\n').map(z => z.split('|').map(s => s.trim())).filter(z => z[0]).map(z => [z[0], /^#[0-9a-f]{3,6}$/i.test(z[1] || '') ? z[1] : '#888888']);
+  schreib(SP.kat, KAT); alert('Kategorien gespeichert.');
+};
+$('s-kat-zurueck').onclick = () => { KAT = STANDARD_KAT; localStorage.removeItem(SP.kat); zeichneSichern(); };
+$('s-reset').onclick = () => {
+  if (!confirm('Alle Änderungen auf diesem Gerät verwerfen?')) return;
+  [SP.rez, SP.del].forEach(k => localStorage.removeItem(k)); rezepte = ladeRezepte(); zeige('kartei');
+};
+
+/* =========================================================
+   9. Start
+   ========================================================= */
+function route(){
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (h.startsWith('r=')) oeffne(h.slice(2));
+  else if (['kartei','import','druck','sichern','anleitung','bearbeiten'].includes(h)) zeige(h, h === 'bearbeiten' ? false : true);
+  else zeige('kartei', true);
+}
+window.addEventListener('hashchange', route);
+route();
+</script>
+</body>
+</html>

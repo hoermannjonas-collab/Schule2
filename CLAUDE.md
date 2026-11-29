@@ -82,6 +82,7 @@ Ersatzszene aus den Sprites. Diese Ersatzdarstellung bitte erhalten.
 | `assets/icons/` | hinterlegte Bilddateien (siehe oben) |
 | `assets/marktwelt/` | Ebenen der Marktszene (Hintergrund, Figuren, Kisten, LKW) |
 | `tools/` | Hilfsskripte zum Einbetten und Bauen |
+| `rezeptkartei/` | private Rezeptkartei (A6-Karten mit QR-Code, Druck, Import); Grundbestand in `rezepte.js`, QR-Bibliothek `qrcode.js` (MIT) |
 
 ## Aufbau von markt-simulator.html
 
@@ -195,6 +196,7 @@ Adressen:
 | Hofa-Simulator | `…github.io/Schule2/hofa-markt-simulator.html` |
 | Hofa-Offline-Fassung | `…github.io/Schule2/hofa-markt-simulator-offline.html` |
 | Weltkarte live | `…github.io/Schule2/weltkarte-live/` |
+| Rezeptkartei | `…github.io/Schule2/rezeptkartei/` |
 
 ## Nach Änderungen
 
