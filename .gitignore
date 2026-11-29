@@ -1,3 +1,5 @@
 tools/node_modules/
 tools/.tailwind.*
 __pycache__/
+rezeptkartei/server/node_modules/
+rezeptkartei/server/.wrangler/

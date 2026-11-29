@@ -1,0 +1,46 @@
+# Stellt den Server der Rezeptkartei bei Cloudflare bereit.
+# Läuft bei Änderungen in rezeptkartei/server/ oder per Hand (Actions → Ausführen).
+# Benötigte Repository-Secrets (Settings → Secrets and variables → Actions):
+#   CLOUDFLARE_API_TOKEN   Token mit der Vorlage „Edit Cloudflare Workers“
+#   CLOUDFLARE_ACCOUNT_ID  Konto-ID aus dem Cloudflare-Dashboard
+#   CLOUDFLARE_KV_ID       ID des KV-Namespace „rezeptkartei“
+#   ANTHROPIC_API_KEY      Claude-API-Schlüssel
+#   KARTEI_PASSWORT        frei gewähltes Passwort für die Kartei
+name: Rezeptkartei-Server
+
+on:
+  push:
+    branches: [main, master]
+    paths: ["rezeptkartei/server/**", ".github/workflows/rezeptkartei-server.yml"]
+  workflow_dispatch:
+
+jobs:
+  bereitstellen:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rezeptkartei/server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - name: KV-ID eintragen
+        env:
+          KV_ID: ${{ secrets.CLOUDFLARE_KV_ID }}
+        run: |
+          test -n "$KV_ID" || { echo "Secret CLOUDFLARE_KV_ID fehlt"; exit 1; }
+          sed -i "s/KV_ID_PLATZHALTER/$KV_ID/" wrangler.toml
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: rezeptkartei/server
+          secrets: |
+            ANTHROPIC_API_KEY
+            KARTEI_PASSWORT
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          KARTEI_PASSWORT: ${{ secrets.KARTEI_PASSWORT }}

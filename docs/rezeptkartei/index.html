@@ -29,7 +29,7 @@ main{max-width:1100px;margin:0 auto;padding:16px}
 .ansicht{display:none}.ansicht.aktiv{display:block}
 h2{font-size:20px;margin:6px 0 12px}
 h3{font-size:16px;margin:18px 0 8px}
-.knopf{background:var(--akzent);color:#fff;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;font-size:15px}
+.knopf{text-decoration:none;display:inline-block;background:var(--akzent);color:#fff;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;font-size:15px}
 .knopf.hell{background:#fff;color:var(--tinte);border:1px solid var(--linie)}
 .knopf.klein{padding:5px 10px;font-size:13px}
 .knopf:disabled{opacity:.45;cursor:default}
@@ -37,6 +37,13 @@ h3{font-size:16px;margin:18px 0 8px}
 .box{background:#fff;border:1px solid var(--linie);border-radius:12px;padding:14px;margin-bottom:14px}
 .hinweis{background:#fff8e6;border:1px solid #f0d99a;border-radius:10px;padding:10px 12px;font-size:14px;margin:10px 0}
 .leise{color:var(--grau);font-size:13px}
+.wolke{margin-left:auto;font-size:12px;opacity:.85;cursor:pointer}
+.ok{color:#2e7d32;font-weight:bold}.fehler{color:#b02a1e;font-weight:bold}
+.laden::after{content:"";display:inline-block;width:12px;height:12px;margin-left:8px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:dreh .8s linear infinite;vertical-align:-2px}
+@keyframes dreh{to{transform:rotate(360deg)}}
+.karte .qrgross{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2.5mm}
+.karte .qrgross svg{width:46mm;height:46mm}
+.karte .qrgross .qrtext{font-size:9pt;color:#444;max-width:90mm}
 
 /* ---------- Kartei ---------- */
 .register{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}
@@ -167,9 +174,10 @@ pre.prompt{white-space:pre-wrap;background:#f6f3ee;border:1px solid var(--linie)
     <button data-v="bearbeiten">+ Neues Rezept</button>
     <button data-v="import">Importieren</button>
     <button data-v="druck">Drucken</button>
-    <button data-v="sichern">Sichern</button>
+    <button data-v="sichern">Einstellungen</button>
     <button data-v="anleitung">Anleitung</button>
   </nav>
+  <span id="wolke" class="wolke" onclick="zeige('sichern')"></span>
 </header>
 
 <main>
@@ -236,6 +244,21 @@ pre.prompt{white-space:pre-wrap;background:#f6f3ee;border:1px solid var(--linie)
 <!-- ================= IMPORT ================= -->
 <section id="v-import" class="ansicht">
   <h2>Rezepte importieren</h2>
+  <div class="box" style="border:2px solid var(--akzent)">
+    <h3 style="margin-top:0">Automatisch auslesen (Instagram, Cookidoo, Webseiten)</h3>
+    <p class="leise">Link einfügen oder vom iPhone über „Teilen → Zur Rezeptkartei“ schicken. Der Server liest die Seite, Claude formatiert das Rezept für die Karte. Steht das Rezept nur im Video, zusätzlich einen Screenshot anhängen oder den Text einfügen. Bei Cookidoo übernimmt die Karte die Zutaten, die Zubereitung öffnet der QR-Code auf der Rückseite.</p>
+    <div class="feld"><label>Link</label><input id="a-link" type="url" placeholder="https://www.instagram.com/reel/…  ·  https://cookidoo.de/recipes/recipe/de-DE/r…"></div>
+    <div class="feld"><label>Text (freiwillig)</label><textarea id="a-text" rows="4" style="min-height:70px" placeholder="Bildunterschrift, kopierte Zutaten, eigene Notizen …"></textarea></div>
+    <div class="zeile">
+      <label class="knopf hell">📷 Screenshot wählen<input type="file" id="a-bild" accept="image/*" hidden></label>
+      <span id="a-bildname" class="leise"></span>
+    </div>
+    <div class="zeile" style="margin-top:10px">
+      <button class="knopf" id="a-los">Rezept auslesen</button>
+      <span id="a-meldung" class="leise"></span>
+    </div>
+  </div>
+  <h3>Ohne Server</h3>
   <div class="box">
     <h3 style="margin-top:0">1 · Text einfügen (Instagram, Cookidoo, WhatsApp, Webseite)</h3>
     <p class="leise">Beschreibungstext eines Posts oder kopierte Zutaten und Schritte hier einfügen. Die Kartei erkennt Überschriften wie „Zutaten“ und „Zubereitung“, entfernt Emojis und Hashtags und rechnet amerikanische Einheiten (cups, tbsp, oz, °F) in g, ml, EL, TL und °C um. Danach prüfen Sie alles im Formular.</p>
@@ -308,12 +331,26 @@ pre.prompt{white-space:pre-wrap;background:#f6f3ee;border:1px solid var(--linie)
 
 <!-- ================= SICHERN ================= -->
 <section id="v-sichern" class="ansicht">
-  <h2>Sichern und auf alle Geräte bringen</h2>
+  <h2>Einstellungen</h2>
   <div class="box">
-    <p>Neue und geänderte Rezepte speichert die Kartei zunächst <b>nur in diesem Browser</b>. Damit sie auf Handy, Tablet und Laptop erscheinen und der QR-Code „Kartei“ überall funktioniert, laden Sie den aktuellen Stand als <code>rezepte.js</code> herunter und ersetzen damit die gleichnamige Datei im Repository (Ordner <code>docs/rezeptkartei/</code>).</p>
+    <h3 style="margin-top:0">Server (privater Speicher und automatischer Import)</h3>
+    <p class="leise">Einmal je Gerät und Browser eintragen. Danach liegen alle Rezepte geschützt auf dem Server und jedes Gerät zeigt denselben Stand. Die Einrichtung des Servers steht unter „Anleitung“.</p>
     <div class="zeile">
-      <button class="knopf" id="s-js">rezepte.js herunterladen</button>
-      <button class="knopf hell" id="s-json">Sicherung als JSON</button>
+      <div class="feld"><label>Server-Adresse</label><input id="s-url" type="url" placeholder="https://rezeptkartei.<name>.workers.dev"></div>
+      <div class="feld"><label>Passwort</label><input id="s-pw" type="password" autocomplete="current-password"></div>
+    </div>
+    <div class="zeile">
+      <button class="knopf" id="s-verbinden">Verbinden und abgleichen</button>
+      <button class="knopf hell" id="s-trennen">Trennen</button>
+      <span id="s-server" class="leise"></span>
+    </div>
+  </div>
+  <div class="box">
+    <h3 style="margin-top:0">Sicherung</h3>
+    <p class="leise">Zusätzlich zum Server ab und zu eine Sicherungsdatei aufheben, zum Beispiel in OneDrive. Zurückspielen unter „Importieren“, Weg 3.</p>
+    <div class="zeile">
+      <button class="knopf" id="s-json">Sicherung als JSON</button>
+      <button class="knopf hell" id="s-js">als rezepte.js</button>
     </div>
     <p class="leise" id="s-stand"></p>
   </div>
@@ -326,7 +363,7 @@ pre.prompt{white-space:pre-wrap;background:#f6f3ee;border:1px solid var(--linie)
   </div>
   <div class="box">
     <h3 style="margin-top:0">Gerätespeicher leeren</h3>
-    <p class="leise">Verwirft alle Änderungen in diesem Browser und lädt wieder den Grundbestand aus <code>rezepte.js</code>.</p>
+    <p class="leise">Löscht die Kopie in diesem Browser. Ist ein Server verbunden, wird die Kartei danach neu vom Server geladen; sonst erscheint wieder der Grundbestand aus <code>rezepte.js</code>.</p>
     <button class="knopf hell" id="s-reset">Auf Grundbestand zurücksetzen</button>
   </div>
 </section>
@@ -360,16 +397,51 @@ pre.prompt{white-space:pre-wrap;background:#f6f3ee;border:1px solid var(--linie)
   </div>
   <div class="box">
     <h3 style="margin-top:0">Neue Rezepte aufnehmen</h3>
-    <p><b>Instagram:</b> Beim Beitrag auf „…“ bzw. das Teilen-Symbol tippen, „Link kopieren“ und unter <b>Importieren</b> in das Feld „Link“ einfügen. Den Beschreibungstext lang antippen, kopieren und in „Rezepttext“ einfügen. Steht das Rezept nur im Video: Screenshot machen und den KI-Auftrag (Weg 2) nutzen.</p>
-    <p><b>Cookidoo:</b> Rezept in der App oder unter cookidoo.de öffnen, „Teilen“ und „Link kopieren“. Zutaten und Schritte markieren und kopieren oder Screenshots mit dem KI-Auftrag umwandeln. Thermomix-Angaben wie „10 Sek./Stufe 5“ bleiben in den Schritten erhalten. Der QR-Code öffnet das Rezept dann direkt in Cookidoo (Anmeldung nötig).</p>
-    <p><b>Webseiten und Blogs:</b> Text kopieren (Weg 1). Am Rechner geht es noch genauer: Seitenquelltext öffnen (Strg + U), alles kopieren und bei Weg 3 einfügen.</p>
-    <p><b>Handschriftlich:</b> Leere Karten mitdrucken oder das Rezept fotografieren und per KI-Auftrag erfassen.</p>
+    <p><b>Instagram:</b> Beim Beitrag auf das Teilen-Symbol tippen, dann <b>„Zur Rezeptkartei“</b> (iPhone-Kurzbefehl, siehe unten). Die Kartei öffnet sich, liest die Bildunterschrift und zeigt die fertige Karte zum Prüfen. Steht das Rezept nur im Video: Screenshot machen, unter „Importieren“ zusammen mit dem Link schicken.</p>
+    <p><b>Cookidoo:</b> Rezept in der Cookidoo-App öffnen, „Teilen“ und „Zur Rezeptkartei“ wählen. Die Karte bekommt Titel, Zutaten und Geräte; auf der Rückseite steht ein großer QR-Code, der die Schritt-für-Schritt-Zubereitung in Cookidoo öffnet. Weil Cookidoo die Rezepte hinter dem Login hält, kann der Server nicht immer alle Zutaten lesen. Fehlen welche, die Zutatenliste in der App markieren, kopieren und beim Import ins Textfeld einfügen oder einen Screenshot anhängen.</p>
+    <p><b>Webseiten und Blogs:</b> Link teilen oder einfügen. Die meisten Rezeptseiten liefern maschinenlesbare Rezeptdaten, das klappt sehr zuverlässig.</p>
+    <p><b>Selbst geschrieben:</b> „+ Neues Rezept“ antippen und eintragen. Die Vorschau zeigt sofort, wie die Karte gedruckt aussieht. Alternativ ein Foto der handschriftlichen Karte als Screenshot importieren.</p>
   </div>
   <div class="box">
     <h3 style="margin-top:0">In der Küche</h3>
-    <p>QR-Code mit der Handykamera scannen. Die Küchenansicht zeigt große Schrift, rechnet die Mengen für eine andere Portionenzahl um, streicht erledigte Zutaten und Schritte durch (antippen) und hält auf Wunsch den Bildschirm wach.</p>
+    <p>QR-Code mit der Handykamera scannen. Die Küchenansicht zeigt große Schrift, rechnet die Mengen für eine andere Portionenzahl um, streicht erledigte Zutaten und Schritte durch (antippen) und hält auf Wunsch den Bildschirm wach. Dafür muss das Handy einmal mit dem Server verbunden sein.</p>
   </div>
-  <div class="hinweis"><b>Urheberrecht:</b> Diese Seite liegt öffentlich im Netz. Zutatenlisten sind in der Regel frei, ausführliche Originaltexte, Fotos und Cookidoo-Rezepte gehören aber den Urhebern. Schritte deshalb in eigenen Worten kurz zusammenfassen und für den Rest auf das Original verlinken. Genau dafür ist der QR-Code da.</div>
+  <div class="box">
+    <h3 style="margin-top:0">Einrichtung 1 · Server (einmalig, etwa 15 Minuten)</h3>
+    <p class="leise">Der Server ist ein kleines Programm bei Cloudflare (kostenlos). Er liest geteilte Links aus, lässt Claude das Rezept formatieren und speichert die Kartei privat. Alles geht im Browser, am besten am Laptop.</p>
+    <ol>
+      <li><b>Claude-API-Schlüssel:</b> Auf <a href="https://platform.claude.com" target="_blank" rel="noopener">platform.claude.com</a> anmelden, unter „Billing“ ein kleines Guthaben aufladen (5 € reichen lange) und unter „API Keys“ einen Schlüssel erstellen. Ein Rezept kostet mit dem voreingestellten Modell wenige Cent.</li>
+      <li><b>Cloudflare-Konto</b> auf <a href="https://dash.cloudflare.com/sign-up" target="_blank" rel="noopener">dash.cloudflare.com</a> anlegen (kostenloser Plan).</li>
+      <li><b>Speicher anlegen:</b> Im Cloudflare-Dashboard „Storage &amp; Databases → Workers KV → Create“, Name <code>rezeptkartei</code>. Die angezeigte <b>ID</b> kopieren.</li>
+      <li><b>Konto-ID:</b> Steht im Dashboard rechts unter „Account ID“ (bei „Workers &amp; Pages“). Kopieren.</li>
+      <li><b>API-Token:</b> Rechts oben Profil → „API Tokens“ → „Create Token“ → Vorlage <b>„Edit Cloudflare Workers“</b> → erstellen und kopieren.</li>
+      <li><b>In GitHub eintragen:</b> Im Repository „Settings → Secrets and variables → Actions → New repository secret“ diese fünf Einträge anlegen:
+        <ul>
+          <li><code>CLOUDFLARE_API_TOKEN</code> = Token aus Schritt 5</li>
+          <li><code>CLOUDFLARE_ACCOUNT_ID</code> = Konto-ID aus Schritt 4</li>
+          <li><code>CLOUDFLARE_KV_ID</code> = ID aus Schritt 3</li>
+          <li><code>ANTHROPIC_API_KEY</code> = Schlüssel aus Schritt 1</li>
+          <li><code>KARTEI_PASSWORT</code> = ein selbst gewähltes, langes Passwort</li>
+        </ul></li>
+      <li><b>Bereitstellen:</b> Im Repository „Actions → Rezeptkartei-Server → Run workflow“. Nach etwa einer Minute steht im Protokoll die Adresse, z. B. <code>https://rezeptkartei.&lt;name&gt;.workers.dev</code>.</li>
+      <li><b>Verbinden:</b> In der Kartei unter „Einstellungen“ Adresse und Passwort eintragen und „Verbinden“ drücken. Das auf jedem Gerät einmal machen (Laptop, iPhone in Safari und, falls genutzt, die Kartei auf dem Home-Bildschirm).</li>
+    </ol>
+    <p class="leise">Günstiger: In <code>rezeptkartei/server/wrangler.toml</code> den Eintrag <code>MODELL</code> auf <code>claude-haiku-5-5</code> setzen. Das kostet nur einen Bruchteil, ist bei unordentlichen Instagram-Texten aber etwas ungenauer.</p>
+  </div>
+  <div class="box">
+    <h3 style="margin-top:0">Einrichtung 2 · iPhone-Kurzbefehl „Zur Rezeptkartei“</h3>
+    <ol>
+      <li>App <b>Kurzbefehle</b> öffnen, rechts oben <b>+</b>.</li>
+      <li>Oben auf den Namen tippen, <b>„Zur Rezeptkartei“</b> eintragen. Über das ⓘ-Symbol <b>„Im Share-Sheet anzeigen“</b> einschalten.</li>
+      <li>Oben erscheint „Empfangen: <i>Alle Typen</i> vom Share-Sheet“. Auf „Alle Typen“ tippen und nur <b>URLs</b> und <b>Text</b> auswählen.</li>
+      <li>Aktion <b>„URL-codieren“</b> hinzufügen, Eingabe: <i>Kurzbefehleingabe</i>.</li>
+      <li>Aktion <b>„Text“</b> hinzufügen mit diesem Inhalt, danach direkt die Variable <i>URL-codierter Text</i> anhängen:<br><code id="kb-adresse"></code></li>
+      <li>Aktion <b>„URLs öffnen“</b> hinzufügen, Eingabe: <i>Text</i>.</li>
+      <li>Fertig. In Instagram oder Cookidoo jetzt „Teilen“ → (ganz unten) „Zur Rezeptkartei“. Tipp: In der Teilen-Liste „Aktionen bearbeiten“ und den Kurzbefehl zu den Favoriten hinzufügen.</li>
+    </ol>
+    <p class="leise">Die Kartei lässt sich in Safari über „Teilen → Zum Home-Bildschirm“ wie eine App ablegen. Der Kurzbefehl öffnet sie aber immer in Safari; deshalb Safari einmal mit dem Server verbinden.</p>
+  </div>
+  <div class="hinweis"><b>Datenschutz und Urheberrecht:</b> Die Seite selbst ist öffentlich, Ihre Rezepte liegen aber nur auf Ihrem Server und sind mit dem Passwort geschützt. Für Ihre private Sammlung dürfen Sie Rezepte festhalten. Die Karten zeigen trotzdem nur knappe, eigene Zusammenfassungen und verweisen per QR-Code auf das Original, Cookidoo-Schritte werden gar nicht übernommen.</div>
 </section>
 </main>
 
@@ -385,7 +457,7 @@ const STANDARD_KAT = [
   ['Suppen & Eintöpfe','#8661b8'], ['Salate & Bowls','#78a82c'], ['Beilagen & Saucen','#2a9696'],
   ['Snacks & Fingerfood','#9a7b4f'], ['Getränke','#3a86c8'], ['Grundrezepte','#6f6f6f']
 ];
-const SP = {rez:'rezeptkartei.rezepte', del:'rezeptkartei.geloescht', kat:'rezeptkartei.kategorien', opt:'rezeptkartei.druck'};
+const SP = {rez:'rezeptkartei.rezepte', del:'rezeptkartei.geloescht', kat:'rezeptkartei.kategorien', katStand:'rezeptkartei.kategorienStand', opt:'rezeptkartei.druck', srv:'rezeptkartei.server'};
 const lies = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch(e) { return d; } };
 const schreib = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 
@@ -396,16 +468,20 @@ rezepte = ladeRezepte();
 function ladeRezepte(){
   const basis = (window.REZEPTE || []).map(normalisiere);
   const lokal = lies(SP.rez, []).map(normalisiere);
-  const geloescht = new Set(lies(SP.del, []));
+  const geloescht = loeschliste();
   const m = new Map(lokal.map(r => [r.id, r]));
   for (const b of basis) {
-    if (geloescht.has(b.id)) continue;
+    if (geloescht[b.id]) continue;
     const l = m.get(b.id);
     if (!l || (b.geaendert || '') > (l.geaendert || '')) m.set(b.id, {...b, gedruckt: l?.gedruckt || b.gedruckt});
   }
   return [...m.values()];
 }
-function speichereAlle(){ schreib(SP.rez, rezepte); }
+function speichereAlle(ohneAbgleich){ schreib(SP.rez, rezepte); if (!ohneAbgleich) abgleichBald(); }
+function loeschliste(){
+  const l = lies(SP.del, {});
+  return Array.isArray(l) ? Object.fromEntries(l.map(id => [id, '2000-01-01T00:00:00.000Z'])) : l;
+}
 function farbe(kat){ const k = KAT.find(x => x[0] === kat); return k ? k[1] : '#888'; }
 function katIndex(kat){ const i = KAT.findIndex(x => x[0] === kat); return i < 0 ? 999 : i; }
 
@@ -549,7 +625,8 @@ function vorderseite(r, opt = {}){
     </div>`;
   return el;
 }
-function rueckseite(r){
+function rueckseite(r, opt = {}){
+  if (!r.schritte.length && r.quelle && opt.qr !== 'aus') return rueckseiteQR(r);
   const el = document.createElement('div');
   el.className = 'karte hinten'; el.style.setProperty('--f', farbe(r.kategorie));
   el.innerHTML = `
@@ -560,6 +637,22 @@ function rueckseite(r){
         ${r.tipp ? `<div class="tipp"><b>Tipp:</b> ${esc(r.tipp)}</div>` : ''}</div>
     </div>
     <div class="fuss"><span>${esc(r.quelle ? 'Quelle: ' + quellName(r.quelle) : '')}</span><span>${esc(r.kategorie)}</span></div>`;
+  return el;
+}
+function rueckseiteQR(r){
+  const el = document.createElement('div');
+  el.className = 'karte hinten'; el.style.setProperty('--f', farbe(r.kategorie));
+  const name = quellName(r.quelle);
+  el.innerHTML = `
+    <div class="reiterband" style="height:4mm"></div>
+    <div class="innen">
+      <div class="kopfHinten"><b>${esc(r.titel)}</b><span>Zubereitung</span></div>
+      <div class="qrgross">${qrSvg(r.quelle)}
+        <div class="qrtext"><b>Zubereitung ${name === 'Cookidoo' ? 'Schritt für Schritt in Cookidoo' : 'bei ' + esc(name)}</b><br>QR-Code mit der Handykamera scannen${name === 'Cookidoo' ? ' oder das Rezept am Thermomix aufrufen' : ''}.</div>
+        ${r.tipp ? `<div class="tipp" style="max-width:110mm"><b>Tipp:</b> ${esc(r.tipp)}</div>` : ''}
+      </div>
+    </div>
+    <div class="fuss"><span>Quelle: ${esc(name)}</span><span>${esc(r.kategorie)}</span></div>`;
   return el;
 }
 function leereKarte(seite){
@@ -661,8 +754,9 @@ function zeichneKueche(){
     <h3>Zutaten</h3>
     <ul>${r.zutaten.map(z => /:\s*$/.test(z) ? `<li class="zwischen">${esc(z)}</li>` : `<li>${esc(skaliere(z, faktor))}</li>`).join('')}</ul>
     ${r.geraete.length ? `<h3>Geräte</h3><ul>${r.geraete.map(g => `<li>${esc(g)}</li>`).join('')}</ul>` : ''}
-    <h3>Zubereitung <span class="leise">(Schritt antippen = erledigt)</span></h3>
-    <ol>${r.schritte.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
+    <h3>Zubereitung ${r.schritte.length ? '<span class="leise">(Schritt antippen = erledigt)</span>' : ''}</h3>
+    ${r.schritte.length ? `<ol>${r.schritte.map(s => `<li>${esc(s)}</li>`).join('')}</ol>`
+      : r.quelle ? `<p><a class="knopf" href="${esc(r.quelle)}" target="_blank" rel="noopener">Zubereitung in ${esc(quellName(r.quelle))} öffnen</a></p>` : '<p class="leise">Keine Schritte hinterlegt.</p>'}
     ${r.tipp ? `<div class="hinweis"><b>Tipp:</b> ${esc(r.tipp)}</div>` : ''}`;
   $('k-minus').onclick = () => { if (p > 1) { faktor = (p - 1) / r.portionen; zeichneKueche(); } };
   $('k-plus').onclick = () => { faktor = (p + 1) / r.portionen; zeichneKueche(); };
@@ -685,7 +779,7 @@ $('r-druck').onclick = () => drucke([aktRezept]);
 $('r-loesch').onclick = () => {
   if (!confirm(`„${aktRezept.titel}“ wirklich löschen?`)) return;
   rezepte = rezepte.filter(r => r !== aktRezept);
-  schreib(SP.del, [...new Set([...lies(SP.del, []), aktRezept.id])]);
+  schreib(SP.del, {...loeschliste(), [aktRezept.id]: new Date().toISOString()});
   speichereAlle(); zeige('kartei');
 };
 
@@ -833,6 +927,7 @@ Regeln: Deutsch mit Umlauten. Nur metrische Einheiten (g, kg, ml, l, EL, TL, Pri
 
 Rezept:
 `;
+$('kb-adresse').textContent = location.href.split(/[?#]/)[0] + '?teilen=';
 $('i-prompt').textContent = PROMPT + '[hier Text einfügen oder Screenshot anhängen]';
 $('i-prompt-kopieren').onclick = async () => {
   try { await navigator.clipboard.writeText(PROMPT); $('i-prompt-kopieren').textContent = '✓ kopiert'; }
@@ -968,7 +1063,7 @@ function drucke(liste, art){
   } else {
     if (!liste.length) { alert('Bitte mindestens eine Karte auswählen.'); return; }
     vorne = liste.map(r => vorderseite(r, {qr: opt.qr}));
-    hinten = liste.map(r => rueckseite(r));
+    hinten = liste.map(r => rueckseite(r, {qr: opt.qr}));
     if (opt.leer) while (vorne.length % 4) { vorne.push(leereKarte('vorne')); hinten.push(leereKarte('hinten')); }
   }
   const modus = art === 'test' ? (opt.duplex === 'zeilen' ? 'zeilen' : 'spalten') : opt.duplex;
@@ -1005,31 +1100,149 @@ $('s-js').onclick = () => herunterladen('rezepte.js',
 $('s-json').onclick = () => herunterladen('rezeptkartei-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify({rezepte: ohneDruck(), kategorien: KAT}, null, 2), 'application/json');
 function zeichneSichern(){
   $('s-kat').value = KAT.map(k => k[0] + ' | ' + k[1]).join('\n');
-  const basisIds = new Set((window.REZEPTE || []).map(r => r.id));
-  const nurLokal = rezepte.filter(r => !basisIds.has(r.id)).length;
-  $('s-stand').textContent = `${rezepte.length} Rezepte in der Kartei, davon ${nurLokal} nur auf diesem Gerät.`;
+  $('s-stand').textContent = `${rezepte.length} Rezepte in der Kartei.`;
+  const sv = lies(SP.srv, {}); $('s-url').value = sv.url || ''; $('s-pw').value = sv.pw || '';
 }
 $('s-kat-speichern').onclick = () => {
   KAT = $('s-kat').value.split('\n').map(z => z.split('|').map(s => s.trim())).filter(z => z[0]).map(z => [z[0], /^#[0-9a-f]{3,6}$/i.test(z[1] || '') ? z[1] : '#888888']);
-  schreib(SP.kat, KAT); alert('Kategorien gespeichert.');
+  schreib(SP.kat, KAT); schreib(SP.katStand, new Date().toISOString()); abgleichBald(); alert('Kategorien gespeichert.');
 };
-$('s-kat-zurueck').onclick = () => { KAT = STANDARD_KAT; localStorage.removeItem(SP.kat); zeichneSichern(); };
+$('s-kat-zurueck').onclick = () => { KAT = STANDARD_KAT; schreib(SP.kat, KAT); schreib(SP.katStand, new Date().toISOString()); abgleichBald(); zeichneSichern(); };
 $('s-reset').onclick = () => {
   if (!confirm('Alle Änderungen auf diesem Gerät verwerfen?')) return;
-  [SP.rez, SP.del].forEach(k => localStorage.removeItem(k)); rezepte = ladeRezepte(); zeige('kartei');
+  [SP.rez, SP.del].forEach(k => localStorage.removeItem(k));
+  rezepte = server() ? [] : ladeRezepte(); zeige('kartei');
+  if (server()) abgleich(true);
 };
+
+/* =========================================================
+   8b. Server: Abgleich und automatischer Import
+   ========================================================= */
+function server(){ const s = lies(SP.srv, {}); return s.url && s.pw ? s : null; }
+async function api(pfad, methode = 'GET', body){
+  const s = server(); if (!s) throw new Error('Kein Server eingerichtet.');
+  const res = await fetch(s.url.replace(/\/+$/, '') + pfad, {
+    method: methode, headers: {'Authorization': 'Bearer ' + s.pw, 'Content-Type': 'application/json'},
+    body: body ? JSON.stringify(body) : undefined });
+  let daten = {}; try { daten = await res.json(); } catch(e) {}
+  if (!res.ok) throw new Error(daten.fehler || 'Server antwortet mit ' + res.status);
+  return daten;
+}
+function wolke(text, art){ $('wolke').innerHTML = text ? `<span class="${art || ''}">${text}</span>` : ''; }
+let abgleichTimer, abgleichLaeuft = null;
+function abgleichBald(){ if (server()) { clearTimeout(abgleichTimer); abgleichTimer = setTimeout(abgleich, 800); } }
+function abgleich(neuZeichnen){
+  if (!server()) { wolke('nur auf diesem Gerät'); return Promise.resolve(); }
+  if (abgleichLaeuft) return abgleichLaeuft;
+  wolke('☁︎ gleicht ab …');
+  abgleichLaeuft = api('/abgleich', 'POST', {
+    rezepte, geloescht: loeschliste(),
+    kategorien: lies(SP.katStand, '') ? KAT : null, kategorienStand: lies(SP.katStand, '')
+  }).then(d => {
+    rezepte = (d.rezepte || []).map(normalisiere);
+    schreib(SP.del, d.geloescht || {});
+    if (d.kategorien && d.kategorien.length) { KAT = d.kategorien; schreib(SP.kat, KAT); schreib(SP.katStand, d.kategorienStand || ''); }
+    speichereAlle(true);
+    wolke('☁︎ abgeglichen', 'ok');
+    const v = document.querySelector('.ansicht.aktiv')?.id;
+    if (neuZeichnen !== false && v === 'v-kartei') zeichneKartei();
+    if (v === 'v-druck') zeichneDruckauswahl();
+  }).catch(e => { wolke('⚠ ' + e.message, 'fehler'); throw e; })
+    .finally(() => { abgleichLaeuft = null; });
+  return abgleichLaeuft.catch(() => {});
+}
+$('s-verbinden').onclick = async () => {
+  const url = $('s-url').value.trim(), pw = $('s-pw').value;
+  if (!/^https:\/\//.test(url) || !pw) { $('s-server').innerHTML = '<span class="fehler">Bitte Adresse (https://…) und Passwort eintragen.</span>'; return; }
+  schreib(SP.srv, {url, pw});
+  $('s-server').className = 'leise laden'; $('s-server').textContent = 'Verbinde';
+  try {
+    const st = await api('/status');
+    await abgleich();
+    $('s-server').className = 'leise'; $('s-server').innerHTML = `<span class="ok">✓ verbunden</span> · ${rezepte.length} Rezepte · Modell ${esc(st.modell)}`;
+  } catch(e) { $('s-server').className = 'leise'; $('s-server').innerHTML = `<span class="fehler">${esc(e.message)}</span>`; }
+};
+$('s-trennen').onclick = () => { localStorage.removeItem(SP.srv); $('s-pw').value = ''; $('s-server').textContent = 'getrennt, Rezepte bleiben auf diesem Gerät'; wolke('nur auf diesem Gerät'); };
+
+// Screenshot verkleinern (lange Seite höchstens 1600 px), damit der Upload schnell bleibt
+let bildDaten = null;
+function verkleinern(datei){
+  return new Promise((ok, fehler) => {
+    const img = new Image();
+    img.onload = () => {
+      const f = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * f); c.height = Math.round(img.height * f);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      ok({media_type: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.85).split(',')[1]});
+    };
+    img.onerror = () => fehler(new Error('Bild konnte nicht gelesen werden.'));
+    img.src = URL.createObjectURL(datei);
+  });
+}
+$('a-bild').onchange = async e => {
+  const d = e.target.files[0]; bildDaten = null; $('a-bildname').textContent = '';
+  if (!d) return;
+  try { bildDaten = await verkleinern(d); $('a-bildname').textContent = '✓ ' + d.name; }
+  catch(err) { $('a-bildname').textContent = err.message; }
+};
+async function autoImport(){
+  const url = $('a-link').value.trim(), text = $('a-text').value.trim();
+  const m = $('a-meldung');
+  if (!url && !text && !bildDaten) { m.innerHTML = '<span class="fehler">Bitte Link, Text oder Screenshot angeben.</span>'; return; }
+  if (!server()) { m.innerHTML = '<span class="fehler">Noch kein Server verbunden.</span> Unter „Einstellungen“ eintragen oder unten „Ohne Server“ nutzen.'; return; }
+  $('a-los').disabled = true; m.className = 'leise laden'; m.textContent = 'Wird gelesen und formatiert (10 bis 30 Sekunden)';
+  try {
+    const d = await api('/import', 'POST', {url, text, bild: bildDaten, kategorien: KAT.map(k => k[0])});
+    const r = d.rezept;
+    m.className = 'leise';
+    if (!r.gefunden && !r.zutaten.length) {
+      m.innerHTML = `<span class="fehler">Kein Rezept gefunden.</span> ${esc(r.hinweis || '')}`;
+      return;
+    }
+    const { gefunden, hinweis, ...daten } = r;
+    bearbeite(normalisiere({...daten, id: undefined}));
+    zeige('bearbeiten', true);
+    $('b-meldung').textContent = (hinweis ? hinweis + ' ' : '') + 'Bitte prüfen und speichern.';
+    $('a-link').value = ''; $('a-text').value = ''; bildDaten = null; $('a-bildname').textContent = ''; m.textContent = '';
+  } catch(e) { m.className = 'leise'; m.innerHTML = `<span class="fehler">${esc(e.message)}</span>`; }
+  finally { $('a-los').disabled = false; }
+}
+$('a-los').onclick = autoImport;
+
+// Vom iPhone-Kurzbefehl: …/rezeptkartei/?teilen=<Link oder Text>
+function geteilt(){
+  const p = new URLSearchParams(location.search);
+  const t = p.get('teilen'); if (t === null) return false;
+  history.replaceState(null, '', location.pathname + '#import');
+  const url = (t.match(/https?:\/\/[^\s"'<>]+/) || [''])[0];
+  const rest = t.replace(url, '').trim();
+  zeige('import', true);
+  $('a-link').value = url; $('a-text').value = rest;
+  if (server()) autoImport();
+  else $('a-meldung').innerHTML = '<span class="fehler">Noch kein Server verbunden.</span> Erst unter „Einstellungen“ eintragen.';
+  return true;
+}
 
 /* =========================================================
    9. Start
    ========================================================= */
 function route(){
   const h = decodeURIComponent(location.hash.slice(1));
-  if (h.startsWith('r=')) oeffne(h.slice(2));
+  if (h.startsWith('r=')) {
+    const id = h.slice(2);
+    if (rezepte.some(r => r.id === id) || !server()) oeffne(id);
+    else abgleich(false).then(() => oeffne(id));
+  }
   else if (['kartei','import','druck','sichern','anleitung','bearbeiten'].includes(h)) zeige(h, h === 'bearbeiten' ? false : true);
   else zeige('kartei', true);
 }
 window.addEventListener('hashchange', route);
-route();
+if (!geteilt()) route();
+abgleich();
+// Änderungen anderer Geräte holen, sobald die Kartei wieder sichtbar ist, und jede Minute
+document.addEventListener('visibilitychange', () => { if (!document.hidden) abgleich(); });
+setInterval(() => { if (!document.hidden && document.querySelector('#v-bearbeiten.aktiv') === null) abgleich(); }, 60000);
 </script>
 </body>
 </html>
